@@ -386,10 +386,38 @@ function App() {
   };
 
 
+  // Primero actualizamos el informe que se va a imprimir y, cuando React
+  // ya lo ha pintado en pantalla, abrimos el diálogo de impresión.
   const imprimirInforme = (tipo) => {
     setModoImpresion(tipo);
-    window.setTimeout(() => window.print(), 180);
   };
+
+  useEffect(() => {
+    if (!modoImpresion) return;
+
+    let segundoFrame;
+    const primerFrame = window.requestAnimationFrame(() => {
+      segundoFrame = window.requestAnimationFrame(() => {
+        try {
+          if (typeof window.print === 'function') {
+            window.print();
+          } else {
+            window.alert('Este navegador no permite imprimir desde la aplicación. Abre Portacontrol en Chrome o Edge para imprimir.');
+            setModoImpresion(null);
+          }
+        } catch (error) {
+          console.error('Error al abrir la impresión:', error);
+          window.alert('No se ha podido abrir la impresión. Prueba a abrir Portacontrol en Chrome o Edge.');
+          setModoImpresion(null);
+        }
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(primerFrame);
+      if (segundoFrame) window.cancelAnimationFrame(segundoFrame);
+    };
+  }, [modoImpresion]);
 
   useEffect(() => {
     const limpiarImpresion = () => setModoImpresion(null);
