@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase, usernameToAuthEmail } from './supabase';
+import { supabase } from './supabase';
 
 function App() {
   const [vistaActual, setVistaActual] = useState('diario');
@@ -206,19 +206,20 @@ function App() {
 
   const accederCuenta = async (crear = false) => {
     if (!supabase) { setEstadoNube('Faltan las variables de Supabase en Vercel'); return; }
-    const usuario = usuarioInput.trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,30}$/.test(usuario) || passwordInput.length < 8) {
-      setEstadoNube('Usa un usuario de 3-30 caracteres y una contraseña de al menos 8 caracteres.'); return;
+    const email = usuarioInput.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || passwordInput.length < 8) {
+      setEstadoNube('Introduce un correo electrónico válido y una contraseña de al menos 8 caracteres.'); return;
     }
     setNubePendiente(true); setEstadoNube('Conectando…');
     try {
-      const email = usernameToAuthEmail(usuario);
       const resultado = crear
         ? await supabase.auth.signUp({ email, password: passwordInput })
         : await supabase.auth.signInWithPassword({ email, password: passwordInput });
       if (resultado.error) throw resultado.error;
       if (crear && !resultado.data.session) {
-        setEstadoNube('Cuenta creada. En Supabase debe estar desactivada la confirmación por correo para este acceso sin email.');
+        setEstadoNube('Cuenta creada. Revisa tu correo para confirmar el registro y después inicia sesión.');
+      } else if (crear) {
+        setEstadoNube('Cuenta creada y sesión iniciada. Ya puedes configurar la nube.');
       } else {
         setEstadoNube('Sesión iniciada. Elige cómo quieres sincronizar los datos.');
       }
@@ -444,9 +445,9 @@ function App() {
           <h3 style={{ textAlign: 'center', fontSize: '16px', marginBottom: '12px', color: '#4CAF50' }}>☁️ Cuenta y nube</h3>
           {!sesion ? (
             <div style={{ background: '#111', border: '1px solid #333', borderRadius: '10px', padding: '13px' }}>
-              <p style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>Entra con tu nombre de usuario y contraseña. No necesitas introducir un correo electrónico.</p>
-              <input value={usuarioInput} onChange={e => setUsuarioInput(e.target.value)} autoCapitalize="none" placeholder="Nombre de usuario" style={inputStyle} />
-              <input value={passwordInput} onChange={e => setPasswordInput(e.target.value)} type="password" placeholder="Contraseña (mínimo 8 caracteres)" style={inputStyle} />
+              <p style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>Entra con tu correo electrónico y contraseña.</p>
+              <input type="email" value={usuarioInput} onChange={e => setUsuarioInput(e.target.value)} autoComplete="email" autoCapitalize="none" placeholder="Correo electrónico" style={inputStyle} />
+              <input value={passwordInput} onChange={e => setPasswordInput(e.target.value)} type="password" autoComplete="current-password" placeholder="Contraseña (mínimo 8 caracteres)" style={inputStyle} />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                 <button disabled={nubePendiente} onClick={() => accederCuenta(false)} style={{ padding: '12px 5px', border: 0, borderRadius: '8px', background: '#4CAF50', fontWeight: 'bold' }}>Iniciar sesión</button>
                 <button disabled={nubePendiente} onClick={() => accederCuenta(true)} style={{ padding: '12px 5px', border: '1px solid #4CAF50', borderRadius: '8px', background: '#222', color: '#fff', fontWeight: 'bold' }}>Crear cuenta</button>

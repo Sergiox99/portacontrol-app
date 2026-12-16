@@ -1,3 +1,4 @@
+```javascript
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -17,8 +18,4 @@ export const supabase =
         },
       })
     : null;
-
-export const usernameToAuthEmail = (username) => {
-  const normalized = String(username || '').trim().toLowerCase();
-  return `${normalized}@users.portacontrol.app`;
-};
+```
