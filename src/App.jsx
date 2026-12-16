@@ -38,6 +38,7 @@ function App() {
   const [estadoNube, setEstadoNube] = useState('Sin conectar');
   const [nubePendiente, setNubePendiente] = useState(false);
   const [mostrarAcceso, setMostrarAcceso] = useState(false);
+  const [modoImpresion, setModoImpresion] = useState(null);
 
   // Referencias para sincronización automática y Realtime.
   const syncReadyRef = useRef(false);
@@ -384,16 +385,55 @@ function App() {
     finally { setNubePendiente(false); }
   };
 
+
+  const imprimirInforme = (tipo) => {
+    setModoImpresion(tipo);
+    window.setTimeout(() => window.print(), 180);
+  };
+
+  useEffect(() => {
+    const limpiarImpresion = () => setModoImpresion(null);
+    window.addEventListener('afterprint', limpiarImpresion);
+    return () => window.removeEventListener('afterprint', limpiarImpresion);
+  }, []);
+
+  const temaPortacontrol = config.temaPortacontrol || 'verde';
+  const colorAcentoPortacontrol = config.colorAcentoPortacontrol || (temaPortacontrol === 'azul' ? '#2585e8' : '#4CAF50');
+
   const inputStyle = { width: '100%', padding: '12px', borderRadius: '8px', fontSize: '16px', border: '1px solid #333', backgroundColor: '#000', color: '#fff', boxSizing: 'border-box', marginBottom: '10px' };
 
   return (
-    <div style={{ padding: '15px', backgroundColor: '#121212', color: 'white', minHeight: '100vh', fontFamily: 'sans-serif', maxWidth: '480px', margin: '0 auto' }}>
+    <>
+    <style>{`
+      .pc-app { --pc-accent: ${colorAcentoPortacontrol}; --pc-accent-soft: color-mix(in srgb, ${colorAcentoPortacontrol} 18%, transparent); }
+      .pc-app button { transition: transform .16s ease, box-shadow .18s ease, filter .18s ease; }
+      .pc-app button:active { transform: scale(.985); }
+      .pc-app input { accent-color: var(--pc-accent); }
+      .pc-print-only { display: none; }
+      @media print {
+        @page { size: A4; margin: 14mm; }
+        body { background: #fff !important; color: #111 !important; }
+        body * { visibility: hidden !important; }
+        #print-report, #print-report * { visibility: visible !important; }
+        #print-report { display: block !important; position: absolute; inset: 0; width: 100%; color: #111 !important; background: #fff !important; font-family: Arial, sans-serif; font-size: 11pt; }
+        #print-report h1 { font-size: 21pt; margin: 0 0 4mm; color: #183b27 !important; }
+        #print-report h2 { font-size: 14pt; margin: 7mm 0 3mm; color: #183b27 !important; border-bottom: 1px solid #bbb; padding-bottom: 2mm; }
+        #print-report .print-meta { color: #555; margin-bottom: 7mm; }
+        #print-report .print-card { border: 1px solid #d5d5d5; border-radius: 8px; padding: 4mm; margin: 3mm 0; break-inside: avoid; }
+        #print-report .print-row { display: flex; justify-content: space-between; gap: 8mm; padding: 2.2mm 0; border-bottom: 1px solid #eee; }
+        #print-report .print-total { font-weight: 700; font-size: 13pt; border-top: 2px solid #333; margin-top: 3mm; padding-top: 3mm; }
+        #print-report table { width: 100%; border-collapse: collapse; }
+        #print-report th, #print-report td { text-align: left; padding: 2.5mm; border-bottom: 1px solid #ddd; }
+        #print-report th:last-child, #print-report td:last-child { text-align: right; }
+      }
+    `}</style>
+    <div id="app-shell" className={`pc-app pc-theme-${temaPortacontrol}`} style={{ padding: '15px', backgroundColor: '#121212', color: 'white', minHeight: '100vh', fontFamily: 'sans-serif', maxWidth: '480px', margin: '0 auto', '--pc-accent': colorAcentoPortacontrol }}>
       
       {/* Cabecera con el logo */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px', background: '#1a1a1a', padding: '14px 18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
         <img src="/logo.png" alt="Logo" style={{ width: '48px', height: '48px', borderRadius: '10px', objectFit: 'cover' }} />
         <div>
-          <h1 style={{ fontSize: '17px', margin: 0, color: '#4CAF50', fontWeight: 'bold' }}>Portacontrol</h1>
+          <h1 style={{ fontSize: '17px', margin: 0, color: 'var(--pc-accent)', fontWeight: 'bold' }}>Portacontrol</h1>
           <p style={{ fontSize: '12px', margin: 0, color: '#aaa' }}>Gestión de Autónomo</p>
         </div>
       </div>
@@ -401,7 +441,7 @@ function App() {
       {/* Menú de pestañas */}
       <div style={{ display: 'flex', gap: '4px', marginBottom: '18px' }}>
         {['diario', 'mensual', 'anual', 'calendario', 'ajustes'].map(v => (
-          <button key={v} onClick={() => setVistaActual(v)} style={{ flex: 1, padding: '11px 2px', borderRadius: '8px', border: 'none', background: vistaActual === v ? '#4CAF50' : '#1e1e1e', color: vistaActual === v ? '#000' : 'white', fontWeight: 'bold', textTransform: 'uppercase', fontSize: '10px', cursor: 'pointer' }}>{v}</button>
+          <button key={v} onClick={() => setVistaActual(v)} style={{ flex: 1, padding: '11px 2px', borderRadius: '8px', border: 'none', background: vistaActual === v ? 'var(--pc-accent)' : '#1e1e1e', color: vistaActual === v ? '#000' : 'white', fontWeight: 'bold', textTransform: 'uppercase', fontSize: '10px', cursor: 'pointer' }}>{v}</button>
         ))}
       </div>
 
@@ -415,17 +455,18 @@ function App() {
             </span>
             <button onClick={() => setFecha(new Date(year, month, fecha.getDate()+1))} style={{fontSize: '22px', background:'none', border:'none', color:'white', cursor: 'pointer', padding: '0 5px'}}>&gt;</button>
           </div>
+          <button onClick={() => imprimirInforme('diario')} style={{ width: '100%', padding: '12px', marginBottom: '14px', border: '1px solid var(--pc-accent)', borderRadius: '10px', background: 'var(--pc-accent-soft)', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>🖨️ Imprimir resumen del día</button>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#1a1a1a', padding: '12px 16px', borderRadius: '10px', marginBottom: '15px', border: '1px solid #2a2a2a', fontSize: '14px' }}>
             <span>Aplicar IVA ({config.porcentajeIva}%):</span>
-            <input type="checkbox" checked={llevaIva} onChange={(e) => setLlevaIva(e.target.checked)} style={{ width: '22px', height: '22px', accentColor: '#4CAF50', cursor: 'pointer' }} />
+            <input type="checkbox" checked={llevaIva} onChange={(e) => setLlevaIva(e.target.checked)} style={{ width: '22px', height: '22px', accentColor: 'var(--pc-accent)', cursor: 'pointer' }} />
           </div>
 
-          <div style={{ background: '#1a1a1a', padding: '16px', borderRadius: '12px', marginBottom: '15px', border: '1px solid #2e7d32' }}>
-            <h3 style={{ margin: '0 0 12px 0', color: '#4CAF50', fontSize: '16px' }}>Ingresos del Día</h3>
+          <div style={{ background: '#1a1a1a', padding: '16px', borderRadius: '12px', marginBottom: '15px', border: '1px solid var(--pc-accent)' }}>
+            <h3 style={{ margin: '0 0 12px 0', color: 'var(--pc-accent)', fontSize: '16px' }}>Ingresos del Día</h3>
             <input type="text" placeholder="Concepto (ej: Portes Madrid)" value={conceptoIngreso} onChange={(e) => setConceptoIngreso(e.target.value)} style={inputStyle} />
             <input type="number" inputMode="decimal" placeholder="Importe (€)" value={ingresoInput} onChange={(e) => setIngresoInput(e.target.value)} style={inputStyle} />
-            <button onClick={agregarIngreso} style={{ width: '100%', padding: '13px', background: '#4CAF50', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '16px' }}>Añadir Ingreso</button>
+            <button onClick={agregarIngreso} style={{ width: '100%', padding: '13px', background: 'var(--pc-accent)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '16px' }}>Añadir Ingreso</button>
             
             {datosDia.ingresos?.map(i => (
               <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', background: '#111', padding: '11px', borderRadius: '6px' }}>
@@ -451,10 +492,10 @@ function App() {
 
           <div style={{ marginTop: '15px', padding: '16px', borderRadius: '12px', background: '#1a1a1a', border: '1px solid #3a3a3a' }}>
             <h3 style={{ margin: '0 0 12px', color: '#fff', fontSize: '16px' }}>Totales del día</h3>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Ingresos</span><strong style={{ color: '#4CAF50' }}>{totalIngresosDia.toFixed(2)} €</strong></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Ingresos</span><strong style={{ color: 'var(--pc-accent)' }}>{totalIngresosDia.toFixed(2)} €</strong></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Gastos</span><strong style={{ color: '#ff6b6b' }}>{totalGastosDia.toFixed(2)} €</strong></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: '#aaa', fontSize: '13px' }}><span>IVA ingresos / gastos</span><span>{totalIvaIngresosDia.toFixed(2)} € / {totalIvaGastosDia.toFixed(2)} €</span></div>
-            <div style={{ borderTop: '1px solid #444', paddingTop: '11px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '17px', fontWeight: 'bold' }}><span>Balance del día</span><strong style={{ color: beneficioDia >= 0 ? '#4CAF50' : '#ff6b6b' }}>{beneficioDia.toFixed(2)} €</strong></div>
+            <div style={{ borderTop: '1px solid #444', paddingTop: '11px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '17px', fontWeight: 'bold' }}><span>Balance del día</span><strong style={{ color: beneficioDia >= 0 ? 'var(--pc-accent)' : '#ff6b6b' }}>{beneficioDia.toFixed(2)} €</strong></div>
           </div>
         </div>
       )}
@@ -463,8 +504,9 @@ function App() {
       {vistaActual === 'mensual' && (
         <div style={{ background: '#1a1a1a', padding: '22px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
           <h2 style={{ textAlign: 'center', marginBottom: '20px', textTransform: 'capitalize', fontSize: '19px', color: '#fff' }}>Resumen de {fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</h2>
+          <button onClick={() => imprimirInforme('mensual')} style={{ width: '100%', padding: '12px', marginBottom: '18px', border: '1px solid var(--pc-accent)', borderRadius: '10px', background: 'var(--pc-accent-soft)', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>🖨️ Imprimir resumen mensual</button>
           
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '15px' }}><span>Total Facturado (Base):</span><strong style={{color: '#4CAF50'}}>{mesActualTotales.tIngresos.toFixed(2)}€</strong></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '15px' }}><span>Total Facturado (Base):</span><strong style={{color: 'var(--pc-accent)'}}>{mesActualTotales.tIngresos.toFixed(2)}€</strong></div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontSize: '14px', color: '#aaa' }}><span>IVA Repercutido (Cobrado):</span><span>+{mesActualTotales.tIvaRepercutido.toFixed(2)}€</span></div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '15px' }}><span>Gastos Variables:</span><span style={{color: '#ff4d4d'}}>{mesActualTotales.tGastosVariables.toFixed(2)}€</span></div>
@@ -479,7 +521,7 @@ function App() {
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', fontWeight: 'bold', background: '#111', padding: '16px', borderRadius: '10px', border: '1px solid #333' }}>
-            <span>Beneficio Neto:</span><span style={{ color: mesActualTotales.beneficioNeto >= 0 ? '#4CAF50' : '#ff4d4d' }}>{mesActualTotales.beneficioNeto.toFixed(2)}€</span>
+            <span>Beneficio Neto:</span><span style={{ color: mesActualTotales.beneficioNeto >= 0 ? 'var(--pc-accent)' : '#ff4d4d' }}>{mesActualTotales.beneficioNeto.toFixed(2)}€</span>
           </div>
         </div>
       )}
@@ -493,9 +535,9 @@ function App() {
             return (
               <div key={nombreMes} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 6px', borderBottom: '1px solid #2a2a2a', fontSize: '14px' }}>
                 <span style={{ width: '90px', fontWeight: 'bold', color: '#ddd' }}>{nombreMes}:</span>
-                <span style={{ color: '#4CAF50' }}>Ing: {t.tIngresos.toFixed(0)}€</span>
+                <span style={{ color: 'var(--pc-accent)' }}>Ing: {t.tIngresos.toFixed(0)}€</span>
                 <span style={{ color: '#ff4d4d' }}>Gas: {t.tGastosTotales.toFixed(0)}€</span>
-                <span style={{ fontWeight: 'bold', color: t.beneficioNeto >= 0 ? '#4CAF50' : '#ff4d4d', minWidth: '65px', textAlign: 'right' }}>{t.beneficioNeto.toFixed(0)}€</span>
+                <span style={{ fontWeight: 'bold', color: t.beneficioNeto >= 0 ? 'var(--pc-accent)' : '#ff4d4d', minWidth: '65px', textAlign: 'right' }}>{t.beneficioNeto.toFixed(0)}€</span>
               </div>
             );
           })}
@@ -512,7 +554,7 @@ function App() {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
-            {['Lu','Ma','Mi','Ju','Vi','Sa','Do'].map(d => <div key={d} style={{ textAlign: 'center', color: '#4CAF50', fontSize: '13px', fontWeight: 'bold', paddingBottom: '8px' }}>{d}</div>)}
+            {['Lu','Ma','Mi','Ju','Vi','Sa','Do'].map(d => <div key={d} style={{ textAlign: 'center', color: 'var(--pc-accent)', fontSize: '13px', fontWeight: 'bold', paddingBottom: '8px' }}>{d}</div>)}
             {[...Array((new Date(year, month, 1).getDay() + 6) % 7)].map((_, i) => <div key={`empty-${i}`}></div>)}
             {[...Array(new Date(year, month + 1, 0).getDate())].map((_, i) => {
               const diaReal = i + 1;
@@ -524,8 +566,8 @@ function App() {
                   onClick={() => { setFecha(new Date(year, month, diaReal)); setVistaActual('diario'); }} 
                   style={{ 
                     padding: '24px 2px', 
-                    backgroundColor: esHoy ? '#10341c' : '#141c16', 
-                    border: esHoy ? '2px solid #4CAF50' : '1px solid #1e3d25', 
+                    backgroundColor: esHoy ?  'color-mix(in srgb, var(--pc-accent) 24%, #121212)'  : '#141c16', 
+                    border: esHoy ? '2px solid var(--pc-accent)' : '1px solid #1e3d25', 
                     borderRadius: '10px', 
                     color: 'white', 
                     display: 'flex', 
@@ -536,7 +578,7 @@ function App() {
                     minHeight: '75px',
                     boxShadow: esHoy ? '0 0 12px rgba(76, 175, 80, 0.6)' : 'none'
                   }}>
-                  <span style={{ fontWeight: '900', fontSize: esHoy ? '20px' : '17px', color: esHoy ? '#76ff03' : '#ffffff' }}>{diaReal}</span>
+                  <span style={{ fontWeight: '900', fontSize: esHoy ? '20px' : '17px', color: esHoy ? 'var(--pc-accent)' : '#ffffff' }}>{diaReal}</span>
                 </button>
               );
             })}
@@ -550,14 +592,25 @@ function App() {
           <h2 style={{ textAlign: 'center', marginBottom: '8px', fontSize: '19px', color: '#fff' }}>Configuración General</h2>
           <p style={{ fontSize: '13px', color: '#aaa', marginBottom: '20px', textAlign: 'center' }}>Gastos fijos mensuales y porcentaje de IVA aplicable.</p>
           
+          <div style={{ background: '#111', border: '1px solid #333', borderRadius: '12px', padding: '14px', marginBottom: '18px' }}>
+            <h3 style={{ margin: '0 0 10px', color: 'var(--pc-accent)', fontSize: '15px' }}>Personaliza Portacontrol</h3>
+            <label style={{ display: 'block', marginBottom: '7px', color: '#ddd', fontSize: '13px' }}>Tema visual</label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <button onClick={() => setConfig(prev => ({ ...prev, temaPortacontrol: 'verde', colorAcentoPortacontrol: '#4CAF50' }))} style={{ padding: '11px', borderRadius: '9px', border: temaPortacontrol === 'verde' ? '2px solid #4CAF50' : '1px solid #444', background: '#17321e', color: '#fff', fontWeight: 'bold' }}>💚 Pro Verde</button>
+              <button onClick={() => setConfig(prev => ({ ...prev, temaPortacontrol: 'azul', colorAcentoPortacontrol: '#2585e8' }))} style={{ padding: '11px', borderRadius: '9px', border: temaPortacontrol === 'azul' ? '2px solid #2585e8' : '1px solid #444', background: '#142b45', color: '#fff', fontWeight: 'bold' }}>💙 Pro Azul</button>
+            </div>
+            <label style={{ display: 'block', margin: '12px 0 7px', color: '#ddd', fontSize: '13px' }}>Color de acento personalizado</label>
+            <input type="color" value={colorAcentoPortacontrol} onChange={e => setConfig(prev => ({ ...prev, colorAcentoPortacontrol: e.target.value, temaPortacontrol: 'personalizado' }))} style={{ width: '100%', height: '42px', padding: '4px', border: '1px solid #444', borderRadius: '8px', background: '#111' }} />
+          </div>
+
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', marginBottom: '6px', fontWeight: 'bold', color: '#4CAF50', fontSize: '14px' }}>Porcentaje de IVA (%)</label>
+            <label style={{ display: 'block', marginBottom: '6px', fontWeight: 'bold', color: 'var(--pc-accent)', fontSize: '14px' }}>Porcentaje de IVA (%)</label>
             <input type="number" inputMode="decimal" value={config.porcentajeIva} onChange={(e) => setConfig({ ...config, porcentajeIva: parseFloat(e.target.value) || 0 })} style={inputStyle} />
           </div>
 
           <hr style={{ borderColor: '#333', margin: '20px 0' }}/>
 
-          <h3 style={{ color: '#4CAF50', fontSize: '16px', margin: '18px 0 12px' }}>Gastos fijos mensuales</h3>
+          <h3 style={{ color: 'var(--pc-accent)', fontSize: '16px', margin: '18px 0 12px' }}>Gastos fijos mensuales</h3>
           {(config.gastosFijos || []).map((item) => (
             <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '1fr 105px 38px', gap: '7px', alignItems: 'center', marginBottom: '9px' }}>
               <input aria-label="Concepto de gasto fijo" value={item.concepto} onChange={e => modificarGastoFijo(item.id, 'concepto', e.target.value)} style={{ ...inputStyle, marginBottom: 0 }} />
@@ -569,41 +622,41 @@ function App() {
             <strong style={{ display: 'block', marginBottom: '10px', color: '#ddd' }}>Añadir otro gasto fijo</strong>
             <input value={nuevoFijoNombre} onChange={e => setNuevoFijoNombre(e.target.value)} placeholder="Concepto (por ejemplo, teléfono)" style={inputStyle} />
             <input type="number" inputMode="decimal" value={nuevoFijoImporte} onChange={e => setNuevoFijoImporte(e.target.value)} placeholder="Importe mensual (€)" style={inputStyle} />
-            <button onClick={agregarGastoFijo} style={{ width: '100%', padding: '12px', border: 0, borderRadius: '8px', background: '#4CAF50', color: '#07130b', fontWeight: 'bold' }}>＋ Añadir gasto fijo</button>
+            <button onClick={agregarGastoFijo} style={{ width: '100%', padding: '12px', border: 0, borderRadius: '8px', background: 'var(--pc-accent)', color: '#07130b', fontWeight: 'bold' }}>＋ Añadir gasto fijo</button>
           </div>
           <div style={{ textAlign: 'right', marginTop: '12px', color: '#ddd', fontWeight: 'bold' }}>Total gastos fijos: {totalGastosFijos.toFixed(2)} €</div>
 
           <hr style={{ borderColor: '#333', margin: '20px 0' }}/>
 
           <hr style={{ borderColor: '#333', margin: '20px 0' }}/>
-          <h3 style={{ textAlign: 'center', fontSize: '16px', marginBottom: '12px', color: '#4CAF50' }}>☁️ Cuenta y nube</h3>
+          <h3 style={{ textAlign: 'center', fontSize: '16px', marginBottom: '12px', color: 'var(--pc-accent)' }}>☁️ Cuenta y nube</h3>
           {!sesion ? (
             <div style={{ background: '#111', border: '1px solid #333', borderRadius: '10px', padding: '13px' }}>
               <p style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>Entra con tu correo electrónico y contraseña.</p>
               <input type="email" value={usuarioInput} onChange={e => setUsuarioInput(e.target.value)} autoComplete="email" autoCapitalize="none" placeholder="Correo electrónico" style={inputStyle} />
               <input value={passwordInput} onChange={e => setPasswordInput(e.target.value)} type="password" autoComplete="current-password" placeholder="Contraseña (mínimo 8 caracteres)" style={inputStyle} />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <button disabled={nubePendiente} onClick={() => accederCuenta(false)} style={{ padding: '12px 5px', border: 0, borderRadius: '8px', background: '#4CAF50', fontWeight: 'bold' }}>Iniciar sesión</button>
-                <button disabled={nubePendiente} onClick={() => accederCuenta(true)} style={{ padding: '12px 5px', border: '1px solid #4CAF50', borderRadius: '8px', background: '#222', color: '#fff', fontWeight: 'bold' }}>Crear cuenta</button>
+                <button disabled={nubePendiente} onClick={() => accederCuenta(false)} style={{ padding: '12px 5px', border: 0, borderRadius: '8px', background: 'var(--pc-accent)', fontWeight: 'bold' }}>Iniciar sesión</button>
+                <button disabled={nubePendiente} onClick={() => accederCuenta(true)} style={{ padding: '12px 5px', border: '1px solid var(--pc-accent)', borderRadius: '8px', background: '#222', color: '#fff', fontWeight: 'bold' }}>Crear cuenta</button>
               </div>
             </div>
           ) : (
-            <div style={{ background: '#111', border: '1px solid #315c3a', borderRadius: '10px', padding: '13px' }}>
+            <div style={{ background: '#111', border: '1px solid var(--pc-accent)', borderRadius: '10px', padding: '13px' }}>
               <p style={{ color: '#b7e5bf', fontSize: '13px' }}>Sesión iniciada. Los datos locales no se han enviado ni sustituido.</p>
-              <button disabled={nubePendiente} onClick={() => sincronizarNube('descargar')} style={{ width: '100%', padding: '12px', marginBottom: '8px', border: '1px solid #4CAF50', borderRadius: '8px', background: '#222', color: '#fff', fontWeight: 'bold' }}>Cargar datos de la nube en este dispositivo</button>
-              <button disabled={nubePendiente} onClick={() => sincronizarNube('subir')} style={{ width: '100%', padding: '12px', marginBottom: '8px', border: 0, borderRadius: '8px', background: '#4CAF50', color: '#07130b', fontWeight: 'bold' }}>Guardar los datos de este dispositivo en la nube</button>
+              <button disabled={nubePendiente} onClick={() => sincronizarNube('descargar')} style={{ width: '100%', padding: '12px', marginBottom: '8px', border: '1px solid var(--pc-accent)', borderRadius: '8px', background: '#222', color: '#fff', fontWeight: 'bold' }}>Cargar datos de la nube en este dispositivo</button>
+              <button disabled={nubePendiente} onClick={() => sincronizarNube('subir')} style={{ width: '100%', padding: '12px', marginBottom: '8px', border: 0, borderRadius: '8px', background: 'var(--pc-accent)', color: '#07130b', fontWeight: 'bold' }}>Guardar los datos de este dispositivo en la nube</button>
               <button onClick={async () => { await supabase.auth.signOut(); setEstadoNube('Sesión cerrada'); }} style={{ width: '100%', padding: '10px', border: '1px solid #555', borderRadius: '8px', background: '#222', color: '#fff' }}>Cerrar sesión</button>
             </div>
           )}
           <p style={{ color: '#aaa', fontSize: '12px', textAlign: 'center', marginTop: '10px' }}>{estadoNube}</p>
 
-          <h3 style={{ textAlign: 'center', fontSize: '16px', margin: '20px 0 12px', color: '#4CAF50' }}>💾 Copias de Seguridad</h3>
+          <h3 style={{ textAlign: 'center', fontSize: '16px', margin: '20px 0 12px', color: 'var(--pc-accent)' }}>💾 Copias de Seguridad</h3>
           <p style={{ fontSize: '12px', color: '#aaa', textAlign: 'center', marginBottom: '15px' }}>Exporta tus datos o restáuralos para llevarlos entre el móvil y el ordenador.</p>
           
           <div style={{ display: 'flex', gap: '10px', flexDirection: 'column' }}>
             <button 
               onClick={exportarDatos} 
-              style={{ padding: '14px', borderRadius: '8px', background: '#4CAF50', color: '#000', border: 'none', fontWeight: 'bold', fontSize: '15px', cursor: 'pointer' }}
+              style={{ padding: '14px', borderRadius: '8px', background: 'var(--pc-accent)', color: '#000', border: 'none', fontWeight: 'bold', fontSize: '15px', cursor: 'pointer' }}
             >
               📤 Exportar Copia de Seguridad
             </button>
@@ -616,7 +669,65 @@ function App() {
         </div>
       )}
 
+
     </div>
+    <div id="print-report" className="pc-print-only">
+      <h1>Portacontrol</h1>
+      {modoImpresion === 'diario' && (
+        <>
+          <div className="print-meta">Resumen diario · {fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+          <div className="print-card">
+            <h2>Ingresos</h2>
+            <table>
+              <thead><tr><th>Concepto</th><th>Importe</th><th>IVA</th></tr></thead>
+              <tbody>
+                {(datosDia.ingresos || []).map(item => <tr key={item.id}><td>{item.concepto}</td><td>{Number(item.monto || 0).toFixed(2)} €</td><td>{Number(item.iva || 0).toFixed(2)} €</td></tr>)}
+                {!(datosDia.ingresos || []).length && <tr><td colSpan="3">Sin ingresos registrados</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="print-card">
+            <h2>Gastos</h2>
+            <table>
+              <thead><tr><th>Concepto</th><th>Importe</th><th>IVA</th></tr></thead>
+              <tbody>
+                {(datosDia.gastos || []).map(item => <tr key={item.id}><td>{item.concepto}</td><td>{Number(item.monto || 0).toFixed(2)} €</td><td>{Number(item.iva || 0).toFixed(2)} €</td></tr>)}
+                {!(datosDia.gastos || []).length && <tr><td colSpan="3">Sin gastos registrados</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="print-card">
+            <div className="print-row"><span>Total ingresos</span><strong>{totalIngresosDia.toFixed(2)} €</strong></div>
+            <div className="print-row"><span>Total gastos</span><strong>{totalGastosDia.toFixed(2)} €</strong></div>
+            <div className="print-row"><span>IVA ingresos / gastos</span><strong>{totalIvaIngresosDia.toFixed(2)} € / {totalIvaGastosDia.toFixed(2)} €</strong></div>
+            <div className="print-row print-total"><span>Balance del día</span><strong>{beneficioDia.toFixed(2)} €</strong></div>
+          </div>
+        </>
+      )}
+      {modoImpresion === 'mensual' && (
+        <>
+          <div className="print-meta">Resumen mensual · {fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</div>
+          <div className="print-card">
+            <div className="print-row"><span>Total facturado (base)</span><strong>{mesActualTotales.tIngresos.toFixed(2)} €</strong></div>
+            <div className="print-row"><span>IVA repercutido</span><strong>{mesActualTotales.tIvaRepercutido.toFixed(2)} €</strong></div>
+            <div className="print-row"><span>Gastos variables</span><strong>{mesActualTotales.tGastosVariables.toFixed(2)} €</strong></div>
+            <div className="print-row"><span>Gastos fijos</span><strong>{mesActualTotales.totalGastosFijos.toFixed(2)} €</strong></div>
+            <div className="print-row"><span>IVA soportado</span><strong>{mesActualTotales.tIvaSoportado.toFixed(2)} €</strong></div>
+            <div className="print-row"><span>Balance IVA</span><strong>{mesActualTotales.balanceIva.toFixed(2)} €</strong></div>
+            <div className="print-row print-total"><span>Beneficio neto</span><strong>{mesActualTotales.beneficioNeto.toFixed(2)} €</strong></div>
+          </div>
+          <h2>Gastos fijos incluidos</h2>
+          <table>
+            <thead><tr><th>Concepto</th><th>Importe mensual</th></tr></thead>
+            <tbody>
+              {(config.gastosFijos || []).map(item => <tr key={item.id}><td>{item.concepto}</td><td>{Number(item.importe || 0).toFixed(2)} €</td></tr>)}
+            </tbody>
+          </table>
+        </>
+      )}
+      <div className="print-meta" style={{ marginTop: '12mm' }}>Generado desde Portacontrol · {new Date().toLocaleString('es-ES')}</div>
+    </div>
+    </>
   );
 }
 
