@@ -438,6 +438,46 @@ function App() {
       .pc-app button:active { transform: scale(.985); }
       .pc-app input { accent-color: var(--pc-accent); }
       .pc-print-only { display: none; }
+      .pc-app { box-sizing: border-box; }
+      .pc-app *, .pc-app *::before, .pc-app *::after { box-sizing: border-box; }
+      @media screen and (min-width: 760px) {
+        #app-shell { max-width: 1240px !important; padding: 28px 34px 42px !important; }
+        #app-shell > div:first-child { padding: 20px 24px !important; margin-bottom: 22px !important; border-radius: 16px !important; }
+        #app-shell > div:first-child img { width: 58px !important; height: 58px !important; }
+        #app-shell > div:first-child h1 { font-size: 24px !important; }
+        #app-shell > div:first-child p { font-size: 14px !important; }
+        #app-shell > div:nth-child(2) { gap: 10px !important; margin-bottom: 24px !important; }
+        #app-shell > div:nth-child(2) button { padding: 15px 12px !important; font-size: 13px !important; border-radius: 11px !important; letter-spacing: .35px; }
+        .pc-view-diario, .pc-view-mensual, .pc-view-anual, .pc-view-calendario, .pc-view-ajustes { border-radius: 18px !important; }
+        .pc-view-diario { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+        .pc-view-diario > :nth-child(1), .pc-view-diario > :nth-child(2), .pc-view-diario > :nth-child(3), .pc-view-diario > :nth-child(6) { grid-column: 1 / -1; }
+        .pc-view-diario > :nth-child(1) { padding: 18px 22px !important; }
+        .pc-view-diario > :nth-child(1) span { font-size: 19px !important; }
+        .pc-view-diario > :nth-child(4), .pc-view-diario > :nth-child(5) { height: 100%; padding: 22px !important; border-radius: 16px !important; }
+        .pc-view-diario > :nth-child(4) h3, .pc-view-diario > :nth-child(5) h3 { font-size: 19px !important; }
+        .pc-view-diario > :nth-child(4) input, .pc-view-diario > :nth-child(5) input { padding: 14px 16px !important; }
+        .pc-view-diario > :nth-child(6) { padding: 22px 26px !important; }
+        .pc-view-diario > :nth-child(6) h3 { font-size: 19px !important; }
+        .pc-view-mensual { padding: 30px 34px !important; }
+        .pc-view-mensual h2, .pc-view-anual h2, .pc-view-calendario h2, .pc-view-ajustes h2 { font-size: 25px !important; }
+        .pc-view-mensual > div:not(:last-child) { font-size: 18px !important; }
+        .pc-view-mensual > div:last-child { padding: 22px 26px !important; font-size: 22px !important; border-radius: 14px !important; }
+        .pc-view-anual { padding: 28px !important; }
+        .pc-view-anual > div:not(:first-child) { display: grid !important; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 14px; align-items: center; padding: 18px 20px !important; margin: 10px 0; border: 1px solid #303b33; border-radius: 12px; background: #141a16; font-size: 16px !important; }
+        .pc-view-anual > div:not(:first-child) span { width: auto !important; min-width: 0 !important; text-align: left !important; }
+        .pc-view-calendario { padding: 28px !important; }
+        .pc-view-calendario > div:last-child { gap: 10px !important; }
+        .pc-view-calendario > div:last-child button { min-height: 105px !important; padding: 30px 8px !important; font-size: 20px !important; border-radius: 13px !important; }
+        .pc-view-calendario > div:last-child button span { font-size: 23px !important; }
+        .pc-view-ajustes { padding: 30px !important; }
+        .pc-view-ajustes input:not([type="checkbox"]):not([type="color"]) { max-width: 100%; }
+      }
+      @media screen and (min-width: 1200px) {
+        #app-shell { max-width: 1440px !important; padding-left: 48px !important; padding-right: 48px !important; }
+        .pc-view-diario { gap: 22px; }
+        .pc-view-diario > :nth-child(4), .pc-view-diario > :nth-child(5) { padding: 26px !important; }
+        .pc-view-calendario > div:last-child button { min-height: 125px !important; }
+      }
       @media print {
         @page { size: A4; margin: 14mm; }
         body { background: #fff !important; color: #111 !important; }
@@ -455,7 +495,7 @@ function App() {
         #print-report th:last-child, #print-report td:last-child { text-align: right; }
       }
     `}</style>
-    <div id="app-shell" className={`pc-app pc-theme-${temaPortacontrol}`} style={{ padding: '15px', backgroundColor: '#121212', color: 'white', minHeight: '100vh', fontFamily: 'sans-serif', maxWidth: '480px', margin: '0 auto', '--pc-accent': colorAcentoPortacontrol }}>
+    <div id="app-shell" className={`pc-app pc-theme-${temaPortacontrol}`} style={{ padding: '15px', backgroundColor: '#121212', color: 'white', minHeight: '100vh', fontFamily: 'sans-serif', width: '100%', maxWidth: '480px', margin: '0 auto', boxSizing: 'border-box', '--pc-accent': colorAcentoPortacontrol }}>
       
       {/* Cabecera con el logo */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px', background: '#1a1a1a', padding: '14px 18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
@@ -475,7 +515,7 @@ function App() {
 
       {/* VISTA DIARIO */}
       {vistaActual === 'diario' && (
-        <div>
+        <div className="pc-view-diario">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', background: '#1a1a1a', padding: '14px 20px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
             <button onClick={() => setFecha(new Date(year, month, fecha.getDate()-1))} style={{fontSize: '22px', background:'none', border:'none', color:'white', cursor: 'pointer', padding: '0 5px'}}>&lt;</button>
             <span style={{ fontWeight: 'bold', fontSize: '15px', color: '#fff', textTransform: 'capitalize' }}>
@@ -530,7 +570,7 @@ function App() {
 
       {/* VISTA RESUMEN MENSUAL */}
       {vistaActual === 'mensual' && (
-        <div style={{ background: '#1a1a1a', padding: '22px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div className="pc-view-mensual" style={{ background: '#1a1a1a', padding: '22px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
           <h2 style={{ textAlign: 'center', marginBottom: '20px', textTransform: 'capitalize', fontSize: '19px', color: '#fff' }}>Resumen de {fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</h2>
           <button onClick={() => imprimirInforme('mensual')} style={{ width: '100%', padding: '12px', marginBottom: '18px', border: '1px solid var(--pc-accent)', borderRadius: '10px', background: 'var(--pc-accent-soft)', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>🖨️ Imprimir resumen mensual</button>
           
@@ -556,7 +596,7 @@ function App() {
 
       {/* VISTA RESUMEN ANUAL */}
       {vistaActual === 'anual' && (
-        <div style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div className="pc-view-anual" style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
           <h2 style={{ textAlign: 'center', marginBottom: '18px', fontSize: '19px', color: '#fff' }}>Resumen Anual ({year})</h2>
           {['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'].map((nombreMes, index) => {
             const t = calcularTotalesMes(index, year);
@@ -574,7 +614,7 @@ function App() {
 
       {/* VISTA CALENDARIO */}
       {vistaActual === 'calendario' && (
-        <div style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div className="pc-view-calendario" style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <button onClick={() => setFecha(new Date(year, month - 1, 1))} style={{ fontSize: '14px', background: '#222', border: '1px solid #333', color: '#fff', borderRadius: '8px', padding: '9px 14px', cursor: 'pointer', fontWeight: 'bold' }}>&lt; Mes</button>
             <h2 style={{ margin: 0, textTransform: 'capitalize', fontSize: '17px', color: '#ffffff', fontWeight: 'bold', letterSpacing: '0.5px' }}>{fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</h2>
@@ -616,7 +656,7 @@ function App() {
 
       {/* VISTA AJUSTES (INCLUYE CONFIGURACIÓN Y COPIAS DE SEGURIDAD) */}
       {vistaActual === 'ajustes' && (
-        <div style={{ background: '#1a1a1a', padding: '20px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div className="pc-view-ajustes" style={{ background: '#1a1a1a', padding: '20px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
           <h2 style={{ textAlign: 'center', marginBottom: '8px', fontSize: '19px', color: '#fff' }}>Configuración General</h2>
           <p style={{ fontSize: '13px', color: '#aaa', marginBottom: '20px', textAlign: 'center' }}>Gastos fijos mensuales y porcentaje de IVA aplicable.</p>
           
