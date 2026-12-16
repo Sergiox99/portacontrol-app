@@ -405,104 +405,7 @@ function App() {
   return (
     <>
     <style>{`
-
-      /* Portacontrol: mejora de escritorio sin alterar la vista móvil */
-      @media screen and (min-width: 760px) {
-        #app-shell {
-          max-width: 1240px !important;
-          padding: 28px 34px !important;
-        }
-        #app-shell > div:first-of-type {
-          padding: 20px 24px !important;
-          margin-bottom: 22px !important;
-          border-radius: 18px !important;
-          box-shadow: 0 8px 28px rgba(0,0,0,.22);
-        }
-        #app-shell > div:first-of-type img {
-          width: 58px !important;
-          height: 58px !important;
-        }
-        #app-shell > div:first-of-type h1 {
-          font-size: 23px !important;
-        }
-        #app-shell > div:first-of-type p {
-          font-size: 14px !important;
-        }
-        .pc-nav {
-          display: grid !important;
-          grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-          gap: 10px !important;
-          margin: 0 0 24px !important;
-          padding: 8px !important;
-          background: #1a1a1a !important;
-          border: 1px solid #303030 !important;
-          border-radius: 16px !important;
-        }
-        .pc-nav button {
-          min-height: 52px !important;
-          padding: 13px 18px !important;
-          border-radius: 11px !important;
-          font-size: 13px !important;
-          letter-spacing: .45px !important;
-        }
-        #app-shell input:not([type="checkbox"]):not([type="color"]) {
-          min-height: 44px;
-        }
-        #app-shell h2 {
-          font-size: 23px !important;
-        }
-        #app-shell h3 {
-          font-size: 18px !important;
-        }
-        #app-shell button {
-          font-size: 14px;
-        }
-        .pc-daily-entry-grid {
-          display: grid !important;
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          gap: 18px !important;
-          align-items: start !important;
-        }
-        .pc-daily-entry-grid > section {
-          min-width: 0;
-          height: 100%;
-        }
-        .pc-daily-summary {
-          margin-top: 20px !important;
-          padding: 22px 26px !important;
-          border-radius: 16px !important;
-          box-shadow: 0 8px 24px rgba(0,0,0,.18);
-        }
-        .pc-month-card, .pc-year-card, .pc-calendar-card, .pc-settings-card {
-          border-radius: 18px !important;
-          padding: 26px !important;
-          box-shadow: 0 8px 26px rgba(0,0,0,.18);
-        }
-        .pc-year-row {
-          display: grid !important;
-          grid-template-columns: 1.2fr 1fr 1fr 1fr !important;
-          gap: 18px !important;
-          padding: 16px 14px !important;
-          border-radius: 10px;
-          font-size: 15px !important;
-        }
-        .pc-calendar-grid {
-          gap: 10px !important;
-        }
-        .pc-calendar-grid button {
-          min-height: 94px !important;
-          padding: 20px 8px !important;
-          font-size: 19px !important;
-          border-radius: 13px !important;
-        }
-      }
-      @media screen and (min-width: 1100px) {
-        #app-shell { max-width: 1360px !important; }
-        .pc-daily-entry-grid { gap: 22px !important; }
-        .pc-calendar-grid button { min-height: 108px !important; }
-      }
-
-            .pc-app { --pc-accent: ${colorAcentoPortacontrol}; --pc-accent-soft: color-mix(in srgb, ${colorAcentoPortacontrol} 18%, transparent); }
+      .pc-app { --pc-accent: ${colorAcentoPortacontrol}; --pc-accent-soft: color-mix(in srgb, ${colorAcentoPortacontrol} 18%, transparent); }
       .pc-app button { transition: transform .16s ease, box-shadow .18s ease, filter .18s ease; }
       .pc-app button:active { transform: scale(.985); }
       .pc-app input { accent-color: var(--pc-accent); }
@@ -536,7 +439,7 @@ function App() {
       </div>
 
       {/* Menú de pestañas */}
-      <div className="pc-nav" style={{ display: 'flex', gap: '4px', marginBottom: '18px' }}>
+      <div style={{ display: 'flex', gap: '4px', marginBottom: '18px' }}>
         {['diario', 'mensual', 'anual', 'calendario', 'ajustes'].map(v => (
           <button key={v} onClick={() => setVistaActual(v)} style={{ flex: 1, padding: '11px 2px', borderRadius: '8px', border: 'none', background: vistaActual === v ? 'var(--pc-accent)' : '#1e1e1e', color: vistaActual === v ? '#000' : 'white', fontWeight: 'bold', textTransform: 'uppercase', fontSize: '10px', cursor: 'pointer' }}>{v}</button>
         ))}
@@ -559,7 +462,7 @@ function App() {
             <input type="checkbox" checked={llevaIva} onChange={(e) => setLlevaIva(e.target.checked)} style={{ width: '22px', height: '22px', accentColor: 'var(--pc-accent)', cursor: 'pointer' }} />
           </div>
 
-          <div className="pc-daily-entry-grid"><section style={{ background: '#1a1a1a', padding: '16px', borderRadius: '12px', marginBottom: '15px', border: '1px solid var(--pc-accent)' }}>
+          <div style={{ background: '#1a1a1a', padding: '16px', borderRadius: '12px', marginBottom: '15px', border: '1px solid var(--pc-accent)' }}>
             <h3 style={{ margin: '0 0 12px 0', color: 'var(--pc-accent)', fontSize: '16px' }}>Ingresos del Día</h3>
             <input type="text" placeholder="Concepto (ej: Portes Madrid)" value={conceptoIngreso} onChange={(e) => setConceptoIngreso(e.target.value)} style={inputStyle} />
             <input type="number" inputMode="decimal" placeholder="Importe (€)" value={ingresoInput} onChange={(e) => setIngresoInput(e.target.value)} style={inputStyle} />
@@ -573,7 +476,7 @@ function App() {
             ))}
           </div>
 
-          <section style={{ background: '#1a1a1a', padding: '16px', borderRadius: '12px', border: '1px solid #c62828' }}>
+          <div style={{ background: '#1a1a1a', padding: '16px', borderRadius: '12px', border: '1px solid #c62828' }}>
             <h3 style={{ margin: '0 0 12px 0', color: '#ff4d4d', fontSize: '16px' }}>Gastos Variables (Gasoil, Peajes...)</h3>
             <input type="text" placeholder="Concepto (ej: Gasoil Repsol)" value={conceptoGasto} onChange={(e) => setConceptoGasto(e.target.value)} style={inputStyle} />
             <input type="number" inputMode="decimal" placeholder="Importe (€)" value={gastoInput} onChange={(e) => setGastoInput(e.target.value)} style={inputStyle} />
@@ -585,9 +488,9 @@ function App() {
                 <button onClick={() => eliminarGasto(g.id)} style={{ background: '#ff4d4d', border: 'none', color: 'white', borderRadius: '4px', padding: '5px 10px', cursor: 'pointer', fontWeight: 'bold' }}>X</button>
               </div>
             ))}
-          </section></div>
+          </div>
 
-          <div className="pc-daily-summary" style={{ marginTop: '15px', padding: '16px', borderRadius: '12px', background: '#1a1a1a', border: '1px solid #3a3a3a' }}>
+          <div style={{ marginTop: '15px', padding: '16px', borderRadius: '12px', background: '#1a1a1a', border: '1px solid #3a3a3a' }}>
             <h3 style={{ margin: '0 0 12px', color: '#fff', fontSize: '16px' }}>Totales del día</h3>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Ingresos</span><strong style={{ color: 'var(--pc-accent)' }}>{totalIngresosDia.toFixed(2)} €</strong></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Gastos</span><strong style={{ color: '#ff6b6b' }}>{totalGastosDia.toFixed(2)} €</strong></div>
@@ -599,7 +502,7 @@ function App() {
 
       {/* VISTA RESUMEN MENSUAL */}
       {vistaActual === 'mensual' && (
-        <div className="pc-month-card" style={{ background: '#1a1a1a', padding: '22px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1a1a1a', padding: '22px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
           <h2 style={{ textAlign: 'center', marginBottom: '20px', textTransform: 'capitalize', fontSize: '19px', color: '#fff' }}>Resumen de {fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</h2>
           <button onClick={() => imprimirInforme('mensual')} style={{ width: '100%', padding: '12px', marginBottom: '18px', border: '1px solid var(--pc-accent)', borderRadius: '10px', background: 'var(--pc-accent-soft)', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>🖨️ Imprimir resumen mensual</button>
           
@@ -625,12 +528,12 @@ function App() {
 
       {/* VISTA RESUMEN ANUAL */}
       {vistaActual === 'anual' && (
-        <div className="pc-year-card" style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
           <h2 style={{ textAlign: 'center', marginBottom: '18px', fontSize: '19px', color: '#fff' }}>Resumen Anual ({year})</h2>
           {['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'].map((nombreMes, index) => {
             const t = calcularTotalesMes(index, year);
             return (
-              <div key={nombreMes} className="pc-year-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 6px', borderBottom: '1px solid #2a2a2a', fontSize: '14px' }}>
+              <div key={nombreMes} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 6px', borderBottom: '1px solid #2a2a2a', fontSize: '14px' }}>
                 <span style={{ width: '90px', fontWeight: 'bold', color: '#ddd' }}>{nombreMes}:</span>
                 <span style={{ color: 'var(--pc-accent)' }}>Ing: {t.tIngresos.toFixed(0)}€</span>
                 <span style={{ color: '#ff4d4d' }}>Gas: {t.tGastosTotales.toFixed(0)}€</span>
@@ -643,14 +546,14 @@ function App() {
 
       {/* VISTA CALENDARIO */}
       {vistaActual === 'calendario' && (
-        <div className="pc-calendar-card" style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <button onClick={() => setFecha(new Date(year, month - 1, 1))} style={{ fontSize: '14px', background: '#222', border: '1px solid #333', color: '#fff', borderRadius: '8px', padding: '9px 14px', cursor: 'pointer', fontWeight: 'bold' }}>&lt; Mes</button>
             <h2 style={{ margin: 0, textTransform: 'capitalize', fontSize: '17px', color: '#ffffff', fontWeight: 'bold', letterSpacing: '0.5px' }}>{fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</h2>
             <button onClick={() => setFecha(new Date(year, month + 1, 1))} style={{ fontSize: '14px', background: '#222', border: '1px solid #333', color: '#fff', borderRadius: '8px', padding: '9px 14px', cursor: 'pointer', fontWeight: 'bold' }}>Mes &gt;</button>
           </div>
 
-          <div className="pc-calendar-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
             {['Lu','Ma','Mi','Ju','Vi','Sa','Do'].map(d => <div key={d} style={{ textAlign: 'center', color: 'var(--pc-accent)', fontSize: '13px', fontWeight: 'bold', paddingBottom: '8px' }}>{d}</div>)}
             {[...Array((new Date(year, month, 1).getDay() + 6) % 7)].map((_, i) => <div key={`empty-${i}`}></div>)}
             {[...Array(new Date(year, month + 1, 0).getDate())].map((_, i) => {
