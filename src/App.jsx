@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { supabase, usernameToAuthEmail } from './supabase';
 
 function App() {
   const [vistaActual, setVistaActual] = useState('diario');
@@ -6,13 +7,17 @@ function App() {
 
   const [config, setConfig] = useState(() => {
     const guardado = localStorage.getItem('portacontrol_ajustes');
-    return guardado ? JSON.parse(guardado) : {
-      cuotaCamion: 1200,
-      seguro: 350,
-      gestoria: 100,
-      otrosFijos: 200,
-      porcentajeIva: 21
+    const anterior = guardado ? JSON.parse(guardado) : {
+      cuotaCamion: 1200, seguro: 350, gestoria: 100, otrosFijos: 200, porcentajeIva: 21
     };
+    // Migración compatible: conserva los cuatro gastos fijos que ya existían.
+    const gastosFijos = Array.isArray(anterior.gastosFijos) ? anterior.gastosFijos : [
+      { id: 'cuotaCamion', concepto: 'Cuota camión', importe: Number(anterior.cuotaCamion) || 0 },
+      { id: 'seguro', concepto: 'Seguro', importe: Number(anterior.seguro) || 0 },
+      { id: 'gestoria', concepto: 'Gestoría', importe: Number(anterior.gestoria) || 0 },
+      { id: 'otrosFijos', concepto: 'Otros gastos fijos', importe: Number(anterior.otrosFijos) || 0 }
+    ];
+    return { ...anterior, gastosFijos };
   });
 
   const [datosDiarios, setDatosDiarios] = useState(() => {
@@ -25,6 +30,21 @@ function App() {
   const [gastoInput, setGastoInput] = useState('');
   const [conceptoGasto, setConceptoGasto] = useState('');
   const [llevaIva, setLlevaIva] = useState(true);
+  const [nuevoFijoNombre, setNuevoFijoNombre] = useState('');
+  const [nuevoFijoImporte, setNuevoFijoImporte] = useState('');
+  const [usuarioInput, setUsuarioInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [sesion, setSesion] = useState(null);
+  const [estadoNube, setEstadoNube] = useState('Sin conectar');
+  const [nubePendiente, setNubePendiente] = useState(false);
+  const [mostrarAcceso, setMostrarAcceso] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setSesion(data.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setSesion(session));
+    return () => listener.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('portacontrol_datos', JSON.stringify(datosDiarios));
@@ -67,7 +87,14 @@ function App() {
         if (!copia || !copia.datosDiarios || !copia.config) throw new Error('Formato no válido');
         if (!window.confirm('¿Quieres sustituir los datos actuales por esta copia de seguridad?')) return;
         setDatosDiarios(copia.datosDiarios);
-        setConfig(copia.config);
+        const cfg = copia.config;
+        const gastosFijos = Array.isArray(cfg.gastosFijos) ? cfg.gastosFijos : [
+          { id: 'cuotaCamion', concepto: 'Cuota camión', importe: Number(cfg.cuotaCamion) || 0 },
+          { id: 'seguro', concepto: 'Seguro', importe: Number(cfg.seguro) || 0 },
+          { id: 'gestoria', concepto: 'Gestoría', importe: Number(cfg.gestoria) || 0 },
+          { id: 'otrosFijos', concepto: 'Otros gastos fijos', importe: Number(cfg.otrosFijos) || 0 }
+        ];
+        setConfig({ ...cfg, gastosFijos });
         alert('¡Copia de seguridad restaurada correctamente!');
       } catch (error) {
         alert('No se ha podido importar el archivo.');
@@ -149,7 +176,7 @@ function App() {
       }
     });
 
-    const totalGastosFijos = Object.values(config).filter((_, idx) => idx < 4).reduce((a, b) => a + (parseFloat(b) || 0), 0);
+    const totalGastosFijos = (config.gastosFijos || []).reduce((total, gasto) => total + (parseFloat(gasto.importe) || 0), 0);
     const tGastosTotales = tGastosVariables + totalGastosFijos;
     const beneficioNeto = tIngresos - tGastosTotales;
     const balanceIva = tIvaRepercutido - tIvaSoportado;
@@ -158,6 +185,69 @@ function App() {
   };
 
   const mesActualTotales = calcularTotalesMes(month, year);
+  const totalGastosFijos = (config.gastosFijos || []).reduce((total, gasto) => total + (parseFloat(gasto.importe) || 0), 0);
+  const totalIngresosDia = (datosDia.ingresos || []).reduce((total, item) => total + (Number(item.monto) || 0), 0);
+  const totalGastosDia = (datosDia.gastos || []).reduce((total, item) => total + (Number(item.monto) || 0), 0);
+  const totalIvaIngresosDia = (datosDia.ingresos || []).reduce((total, item) => total + (Number(item.iva) || 0), 0);
+  const totalIvaGastosDia = (datosDia.gastos || []).reduce((total, item) => total + (Number(item.iva) || 0), 0);
+  const beneficioDia = totalIngresosDia - totalGastosDia;
+
+  const agregarGastoFijo = () => {
+    const concepto = nuevoFijoNombre.trim();
+    const importe = Number(String(nuevoFijoImporte).replace(',', '.'));
+    if (!concepto || !Number.isFinite(importe) || importe < 0) return;
+    setConfig(prev => ({ ...prev, gastosFijos: [...(prev.gastosFijos || []), { id: `fijo-${Date.now()}`, concepto, importe }] }));
+    setNuevoFijoNombre(''); setNuevoFijoImporte('');
+  };
+  const modificarGastoFijo = (id, campo, valor) => setConfig(prev => ({
+    ...prev, gastosFijos: (prev.gastosFijos || []).map(item => item.id === id ? { ...item, [campo]: campo === 'importe' ? (valor === '' ? '' : Number(String(valor).replace(',', '.')) || 0) : valor } : item)
+  }));
+  const eliminarGastoFijo = (id) => setConfig(prev => ({ ...prev, gastosFijos: (prev.gastosFijos || []).filter(item => item.id !== id) }));
+
+  const accederCuenta = async (crear = false) => {
+    if (!supabase) { setEstadoNube('Faltan las variables de Supabase en Vercel'); return; }
+    const usuario = usuarioInput.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(usuario) || passwordInput.length < 8) {
+      setEstadoNube('Usa un usuario de 3-30 caracteres y una contraseña de al menos 8 caracteres.'); return;
+    }
+    setNubePendiente(true); setEstadoNube('Conectando…');
+    try {
+      const email = usernameToAuthEmail(usuario);
+      const resultado = crear
+        ? await supabase.auth.signUp({ email, password: passwordInput })
+        : await supabase.auth.signInWithPassword({ email, password: passwordInput });
+      if (resultado.error) throw resultado.error;
+      if (crear && !resultado.data.session) {
+        setEstadoNube('Cuenta creada. En Supabase debe estar desactivada la confirmación por correo para este acceso sin email.');
+      } else {
+        setEstadoNube('Sesión iniciada. Elige cómo quieres sincronizar los datos.');
+      }
+    } catch (error) { setEstadoNube(error.message || 'No se ha podido conectar.'); }
+    finally { setNubePendiente(false); }
+  };
+
+  const sincronizarNube = async (direccion) => {
+    if (!supabase || !sesion?.user) return;
+    setNubePendiente(true); setEstadoNube('Comprobando datos…');
+    try {
+      const userId = sesion.user.id;
+      if (direccion === 'descargar') {
+        const { data, error } = await supabase.from('portacontrol_user_data').select('data').eq('user_id', userId).maybeSingle();
+        if (error) throw error;
+        if (!data?.data || !window.confirm('Se sustituirán los datos de este dispositivo por los datos guardados en la nube. ¿Continuar?')) return;
+        setDatosDiarios(data.data.datosDiarios || {});
+        setConfig(data.data.config || config);
+        setEstadoNube('Datos de la nube cargados en este dispositivo.');
+      } else {
+        if (!window.confirm('Se enviarán a la nube los datos actuales de este dispositivo para esta cuenta. ¿Continuar?')) return;
+        const payload = { datosDiarios, config, actualizadoEn: new Date().toISOString() };
+        const { error } = await supabase.from('portacontrol_user_data').upsert({ user_id: userId, data: payload }, { onConflict: 'user_id' });
+        if (error) throw error;
+        setEstadoNube('Copia local subida a la nube correctamente.');
+      }
+    } catch (error) { setEstadoNube(error.message || 'Error al sincronizar.'); }
+    finally { setNubePendiente(false); }
+  };
 
   const inputStyle = { width: '100%', padding: '12px', borderRadius: '8px', fontSize: '16px', border: '1px solid #333', backgroundColor: '#000', color: '#fff', boxSizing: 'border-box', marginBottom: '10px' };
 
@@ -222,6 +312,14 @@ function App() {
                 <button onClick={() => eliminarGasto(g.id)} style={{ background: '#ff4d4d', border: 'none', color: 'white', borderRadius: '4px', padding: '5px 10px', cursor: 'pointer', fontWeight: 'bold' }}>X</button>
               </div>
             ))}
+          </div>
+
+          <div style={{ marginTop: '15px', padding: '16px', borderRadius: '12px', background: '#1a1a1a', border: '1px solid #3a3a3a' }}>
+            <h3 style={{ margin: '0 0 12px', color: '#fff', fontSize: '16px' }}>Totales del día</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Ingresos</span><strong style={{ color: '#4CAF50' }}>{totalIngresosDia.toFixed(2)} €</strong></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Gastos</span><strong style={{ color: '#ff6b6b' }}>{totalGastosDia.toFixed(2)} €</strong></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: '#aaa', fontSize: '13px' }}><span>IVA ingresos / gastos</span><span>{totalIvaIngresosDia.toFixed(2)} € / {totalIvaGastosDia.toFixed(2)} €</span></div>
+            <div style={{ borderTop: '1px solid #444', paddingTop: '11px', marginTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '17px', fontWeight: 'bold' }}><span>Balance del día</span><strong style={{ color: beneficioDia >= 0 ? '#4CAF50' : '#ff6b6b' }}>{beneficioDia.toFixed(2)} €</strong></div>
           </div>
         </div>
       )}
@@ -324,16 +422,47 @@ function App() {
 
           <hr style={{ borderColor: '#333', margin: '20px 0' }}/>
 
-          {Object.entries(config).filter(([key]) => key !== 'porcentajeIva').map(([key, val]) => (
-            <div key={key} style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', textTransform: 'capitalize', marginBottom: '6px', fontWeight: 'bold', color: '#ddd', fontSize: '14px' }}>{key.replace(/([A-Z])/g, ' $1')}</label>
-              <input type="number" inputMode="decimal" value={val} onChange={(e) => setConfig({ ...config, [key]: parseFloat(e.target.value) || 0 })} style={inputStyle} />
+          <h3 style={{ color: '#4CAF50', fontSize: '16px', margin: '18px 0 12px' }}>Gastos fijos mensuales</h3>
+          {(config.gastosFijos || []).map((item) => (
+            <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '1fr 105px 38px', gap: '7px', alignItems: 'center', marginBottom: '9px' }}>
+              <input aria-label="Concepto de gasto fijo" value={item.concepto} onChange={e => modificarGastoFijo(item.id, 'concepto', e.target.value)} style={{ ...inputStyle, marginBottom: 0 }} />
+              <input aria-label="Importe de gasto fijo" type="number" inputMode="decimal" value={item.importe} onChange={e => modificarGastoFijo(item.id, 'importe', e.target.value)} style={{ ...inputStyle, marginBottom: 0 }} />
+              <button onClick={() => eliminarGastoFijo(item.id)} title="Eliminar gasto fijo" style={{ height: '43px', border: 0, borderRadius: '8px', background: '#8f2929', color: '#fff', fontWeight: 'bold' }}>×</button>
             </div>
           ))}
+          <div style={{ background: '#111', border: '1px solid #333', borderRadius: '10px', padding: '12px', marginTop: '12px' }}>
+            <strong style={{ display: 'block', marginBottom: '10px', color: '#ddd' }}>Añadir otro gasto fijo</strong>
+            <input value={nuevoFijoNombre} onChange={e => setNuevoFijoNombre(e.target.value)} placeholder="Concepto (por ejemplo, teléfono)" style={inputStyle} />
+            <input type="number" inputMode="decimal" value={nuevoFijoImporte} onChange={e => setNuevoFijoImporte(e.target.value)} placeholder="Importe mensual (€)" style={inputStyle} />
+            <button onClick={agregarGastoFijo} style={{ width: '100%', padding: '12px', border: 0, borderRadius: '8px', background: '#4CAF50', color: '#07130b', fontWeight: 'bold' }}>＋ Añadir gasto fijo</button>
+          </div>
+          <div style={{ textAlign: 'right', marginTop: '12px', color: '#ddd', fontWeight: 'bold' }}>Total gastos fijos: {totalGastosFijos.toFixed(2)} €</div>
 
           <hr style={{ borderColor: '#333', margin: '20px 0' }}/>
 
-          <h3 style={{ textAlign: 'center', fontSize: '16px', marginBottom: '12px', color: '#4CAF50' }}>💾 Copias de Seguridad</h3>
+          <hr style={{ borderColor: '#333', margin: '20px 0' }}/>
+          <h3 style={{ textAlign: 'center', fontSize: '16px', marginBottom: '12px', color: '#4CAF50' }}>☁️ Cuenta y nube</h3>
+          {!sesion ? (
+            <div style={{ background: '#111', border: '1px solid #333', borderRadius: '10px', padding: '13px' }}>
+              <p style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>Entra con tu nombre de usuario y contraseña. No necesitas introducir un correo electrónico.</p>
+              <input value={usuarioInput} onChange={e => setUsuarioInput(e.target.value)} autoCapitalize="none" placeholder="Nombre de usuario" style={inputStyle} />
+              <input value={passwordInput} onChange={e => setPasswordInput(e.target.value)} type="password" placeholder="Contraseña (mínimo 8 caracteres)" style={inputStyle} />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <button disabled={nubePendiente} onClick={() => accederCuenta(false)} style={{ padding: '12px 5px', border: 0, borderRadius: '8px', background: '#4CAF50', fontWeight: 'bold' }}>Iniciar sesión</button>
+                <button disabled={nubePendiente} onClick={() => accederCuenta(true)} style={{ padding: '12px 5px', border: '1px solid #4CAF50', borderRadius: '8px', background: '#222', color: '#fff', fontWeight: 'bold' }}>Crear cuenta</button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ background: '#111', border: '1px solid #315c3a', borderRadius: '10px', padding: '13px' }}>
+              <p style={{ color: '#b7e5bf', fontSize: '13px' }}>Sesión iniciada. Los datos locales no se han enviado ni sustituido.</p>
+              <button disabled={nubePendiente} onClick={() => sincronizarNube('descargar')} style={{ width: '100%', padding: '12px', marginBottom: '8px', border: '1px solid #4CAF50', borderRadius: '8px', background: '#222', color: '#fff', fontWeight: 'bold' }}>Cargar datos de la nube en este dispositivo</button>
+              <button disabled={nubePendiente} onClick={() => sincronizarNube('subir')} style={{ width: '100%', padding: '12px', marginBottom: '8px', border: 0, borderRadius: '8px', background: '#4CAF50', color: '#07130b', fontWeight: 'bold' }}>Guardar los datos de este dispositivo en la nube</button>
+              <button onClick={async () => { await supabase.auth.signOut(); setEstadoNube('Sesión cerrada'); }} style={{ width: '100%', padding: '10px', border: '1px solid #555', borderRadius: '8px', background: '#222', color: '#fff' }}>Cerrar sesión</button>
+            </div>
+          )}
+          <p style={{ color: '#aaa', fontSize: '12px', textAlign: 'center', marginTop: '10px' }}>{estadoNube}</p>
+
+          <h3 style={{ textAlign: 'center', fontSize: '16px', margin: '20px 0 12px', color: '#4CAF50' }}>💾 Copias de Seguridad</h3>
           <p style={{ fontSize: '12px', color: '#aaa', textAlign: 'center', marginBottom: '15px' }}>Exporta tus datos o restáuralos para llevarlos entre el móvil y el ordenador.</p>
           
           <div style={{ display: 'flex', gap: '10px', flexDirection: 'column' }}>
