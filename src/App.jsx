@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 
 function App() {
@@ -39,12 +39,146 @@ function App() {
   const [nubePendiente, setNubePendiente] = useState(false);
   const [mostrarAcceso, setMostrarAcceso] = useState(false);
 
+  // Referencias para sincronización automática y Realtime.
+  const syncReadyRef = useRef(false);
+  const lastSyncedSnapshotRef = useRef(null);
+  const syncTimerRef = useRef(null);
+
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setSesion(data.session));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setSesion(session));
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  // Al iniciar sesión, descarga la copia existente y escucha cambios remotos.
+  useEffect(() => {
+    if (!supabase || !sesion?.user?.id) {
+      syncReadyRef.current = false;
+      lastSyncedSnapshotRef.current = null;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      return;
+    }
+
+    let activo = true;
+    const userId = sesion.user.id;
+    syncReadyRef.current = false;
+    setEstadoNube('Conectando con la nube…');
+
+    const aplicarDatosRemotos = async () => {
+      const { data, error } = await supabase
+        .from('portacontrol_user_data')
+        .select('data')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!activo) return;
+
+      if (data?.data) {
+        const remoto = {
+          datosDiarios: data.data.datosDiarios || {},
+          config: data.data.config || config,
+        };
+        lastSyncedSnapshotRef.current = JSON.stringify(remoto);
+        setDatosDiarios(remoto.datosDiarios);
+        setConfig(remoto.config);
+        setEstadoNube('Conectado · datos de la nube cargados.');
+      } else {
+        // Sin fila remota, conserva los datos locales y no los sube por iniciativa propia.
+        lastSyncedSnapshotRef.current = JSON.stringify({ datosDiarios, config });
+        setEstadoNube('Conectado · todavía no hay copia en la nube.');
+      }
+      syncReadyRef.current = true;
+    };
+
+    aplicarDatosRemotos().catch(error => {
+      if (activo) setEstadoNube(`Error al conectar con la nube: ${error.message || error}`);
+    });
+
+    const channel = supabase
+      .channel(`portacontrol-${userId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'portacontrol_user_data',
+        filter: `user_id=eq.${userId}`,
+      }, async () => {
+        try {
+          const { data, error } = await supabase
+            .from('portacontrol_user_data')
+            .select('data')
+            .eq('user_id', userId)
+            .maybeSingle();
+
+          if (error) throw error;
+          if (!activo || !data?.data) return;
+
+          const remoto = {
+            datosDiarios: data.data.datosDiarios || {},
+            config: data.data.config || config,
+          };
+          const snapshot = JSON.stringify(remoto);
+
+          // Ignora el eco de los propios guardados.
+          if (snapshot === lastSyncedSnapshotRef.current) return;
+
+          lastSyncedSnapshotRef.current = snapshot;
+          setDatosDiarios(remoto.datosDiarios);
+          setConfig(remoto.config);
+          setEstadoNube('Sincronizado · cambios recibidos de otro dispositivo.');
+        } catch (error) {
+          if (activo) setEstadoNube(`Error recibiendo cambios: ${error.message || error}`);
+        }
+      })
+      .subscribe(status => {
+        if (!activo) return;
+        if (status === 'SUBSCRIBED') {
+          setEstadoNube('Conectado · sincronización en tiempo real activa.');
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          setEstadoNube('Conectado, pero Realtime no está disponible. Reintentando…');
+        }
+      });
+
+    return () => {
+      activo = false;
+      syncReadyRef.current = false;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      supabase.removeChannel(channel);
+    };
+  // La carga inicial se hace una vez por sesión/usuario.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sesion?.user?.id]);
+
+  // Guarda automáticamente en la nube cuando cambian los datos o los ajustes.
+  useEffect(() => {
+    if (!supabase || !sesion?.user?.id || !syncReadyRef.current) return;
+
+    const userId = sesion.user.id;
+    const payload = { datosDiarios, config, actualizadoEn: new Date().toISOString() };
+    const snapshot = JSON.stringify({ datosDiarios, config });
+
+    if (snapshot === lastSyncedSnapshotRef.current) return;
+
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(async () => {
+      try {
+        const { error } = await supabase
+          .from('portacontrol_user_data')
+          .upsert({ user_id: userId, data: payload }, { onConflict: 'user_id' });
+
+        if (error) throw error;
+        lastSyncedSnapshotRef.current = snapshot;
+        setEstadoNube('Guardado automáticamente · sincronización activa.');
+      } catch (error) {
+        setEstadoNube(`No se pudo sincronizar: ${error.message || error}`);
+      }
+    }, 650);
+
+    return () => {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    };
+  }, [datosDiarios, config, sesion?.user?.id]);
 
   useEffect(() => {
     localStorage.setItem('portacontrol_datos', JSON.stringify(datosDiarios));
