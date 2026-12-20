@@ -49,3 +49,69 @@
 .pc-app .pc-entry-card h3 { color:var(--pc-accent)!important; }
 .pc-app .pc-surface p,.pc-app .pc-surface label { color:var(--pc-muted); }
 .pc-app .pc-month-card:focus-visible,.pc-app .pc-day:focus-visible,.pc-app button:focus-visible { outline:2px solid var(--pc-accent); outline-offset:2px; }
+
+/* Navegación Pro: botones con icono y acabado cristal, inspirados en App Dietas. */
+.pc-app .pc-nav {
+  display:grid!important; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px!important;
+  padding:6px!important; margin:0 0 18px!important; border:1px solid var(--pc-line)!important;
+  border-radius:18px!important; background:linear-gradient(135deg,color-mix(in srgb,var(--pc-surface) 88%,white 12%),color-mix(in srgb,var(--pc-surface) 94%,transparent))!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.13)!important;
+  backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+}
+.pc-app .pc-nav-item {
+  min-width:0; min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  padding:7px 2px!important; border:1px solid transparent!important; border-radius:13px!important;
+  background:transparent!important; color:var(--pc-muted)!important; font-size:10px; font-weight:850; cursor:pointer;
+}
+.pc-app .pc-nav-icon { font-size:19px; line-height:1.05; filter:drop-shadow(0 2px 5px rgba(0,0,0,.12)); }
+.pc-app .pc-nav-item.pc-nav-active {
+  color:#fff!important; border-color:color-mix(in srgb,var(--pc-accent) 72%,white 28%)!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--pc-accent) 88%,white 12%),var(--pc-accent))!important;
+  box-shadow:0 5px 16px color-mix(in srgb,var(--pc-accent) 34%,transparent),inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+.pc-app .pc-header { border-radius:20px!important; box-shadow:0 14px 32px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.13)!important; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+
+/* Iluminación independiente de borde y superficie. El color y la intensidad se eligen en Ajustes. */
+.pc-app.pc-glow-border .pc-panel,
+.pc-app.pc-glow-border .pc-month-card,
+.pc-app.pc-glow-border .pc-surface {
+  border-color:color-mix(in srgb,var(--pc-glow-color) 76%,var(--pc-line))!important;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--pc-glow-color) var(--pc-glow-alpha),transparent),
+    0 0 var(--pc-glow-blur) color-mix(in srgb,var(--pc-glow-color) var(--pc-glow-alpha),transparent),
+    0 12px 30px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+.pc-app.pc-glow-card .pc-panel,
+.pc-app.pc-glow-card .pc-month-card,
+.pc-app.pc-glow-card .pc-surface {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--pc-glow-color) var(--pc-glow-fill),var(--pc-surface)),var(--pc-card) 72%)!important;
+  box-shadow:0 0 var(--pc-glow-blur) color-mix(in srgb,var(--pc-glow-color) var(--pc-glow-alpha),transparent),
+    inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.12)!important;
+}
+.pc-app.pc-glow-card .pc-month-card { background:linear-gradient(145deg,color-mix(in srgb,var(--pc-glow-color) var(--pc-glow-alpha),var(--pc-card)),var(--pc-card) 78%)!important; }
+.pc-glow-options { display:grid; gap:8px; }
+.pc-toggle-option { display:flex; align-items:center; gap:10px; padding:11px 12px; border:1px solid var(--pc-line); border-radius:12px; background:var(--pc-card); cursor:pointer; }
+.pc-toggle-option input { width:19px; height:19px; accent-color:var(--pc-accent); flex:0 0 auto; }
+.pc-toggle-option span { display:grid; gap:3px; }.pc-toggle-option b { font-size:12px; color:var(--pc-text); }.pc-toggle-option small { font-size:10px; color:var(--pc-muted); }
+.pc-setting-label { display:block; margin:14px 0 7px; color:var(--pc-muted); font-size:12px; font-weight:800; }
+.pc-color-input { width:100%; height:43px; padding:4px; border:1px solid var(--pc-line); border-radius:10px; background:var(--pc-card); }
+.pc-intensity { width:100%; accent-color:var(--pc-accent); }
+
+/* Calendario: hoy destacado, domingos en rojo y festivos automáticos diferenciados. */
+.pc-calendar-grid { gap:6px; }
+.pc-weekday:last-of-type { color:#e45d68!important; }
+.pc-day-sunday { color:#e45d68!important; border-color:color-mix(in srgb,#e45d68 36%,var(--pc-line)); }
+.pc-day-holiday { border-color:#d99b30!important; background:linear-gradient(145deg,rgba(217,155,48,.2),rgba(217,155,48,.08))!important; }
+.pc-day-holiday small { color:#d99b30!important; }
+.pc-day-today { outline:2px solid var(--pc-accent)!important; outline-offset:1px; box-shadow:0 0 0 3px var(--pc-accent-soft),0 0 20px color-mix(in srgb,var(--pc-accent) 42%,transparent)!important; position:relative; }
+.pc-day-today::after { content:'HOY'; position:absolute; top:3px; right:3px; font-size:6px; letter-spacing:.3px; font-weight:950; color:var(--pc-accent); }
+.pc-day-selected { transform:translateY(-1px); }
+.pc-calendar-legend i.hoy { background:var(--pc-accent); box-shadow:0 0 7px var(--pc-accent); }
+.pc-calendar-legend i.domingo { background:#e45d68; }.pc-calendar-legend i.automatico { background:#d99b30; }
+.pc-calendar-legend { row-gap:9px; }
+.pc-day-editor { box-shadow:0 8px 22px rgba(0,0,0,.09),inset 0 1px 0 rgba(255,255,255,.08); }
+@media(max-width:560px) {
+  .pc-app .pc-nav { gap:3px!important; padding:5px!important; }
+  .pc-app .pc-nav-item { min-height:58px; font-size:9px; }
+  .pc-app .pc-nav-icon { font-size:18px; }
+  .pc-day-today::after { font-size:5px; top:2px; right:2px; }
+}

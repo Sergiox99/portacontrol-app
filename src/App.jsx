@@ -402,8 +402,32 @@ function App() {
   const temaPortacontrol = config.temaPortacontrol || 'verde';
   const colorAcentoPortacontrol = config.colorAcentoPortacontrol || (temaPortacontrol.includes('azul') ? '#2585e8' : '#4CAF50');
   const estiloTarjetas = config.estiloTarjetas || 'normal';
+  const colorLuzTarjetas = config.colorLuzTarjetas || colorAcentoPortacontrol;
+  const intensidadLuzTarjetas = Number(config.intensidadLuzTarjetas ?? 2);
+  const bordeIluminadoActivo = config.bordeIluminadoActivo ?? (estiloTarjetas === 'borde');
+  const tarjetaIluminadaActiva = config.tarjetaIluminadaActiva ?? (estiloTarjetas === 'luminosa');
   const calendarioLaboral = config.calendarioLaboral || {};
   const mesesAnio = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const festivoAutomatico = (y, m, d) => {
+    const fechaDia = new Date(y, m, d);
+    const clave = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const fijos = {
+      [`${y}-01-01`]: 'Año Nuevo', [`${y}-01-06`]: 'Reyes', [`${y}-05-01`]: 'Día del Trabajo',
+      [`${y}-08-15`]: 'Asunción', [`${y}-10-09`]: 'Día de la Comunitat Valenciana',
+      [`${y}-10-12`]: 'Fiesta Nacional', [`${y}-11-01`]: 'Todos los Santos',
+      [`${y}-12-06`]: 'Día de la Constitución', [`${y}-12-08`]: 'Inmaculada', [`${y}-12-25`]: 'Navidad'
+    };
+    if (fijos[clave]) return fijos[clave];
+    // Cálculo de Pascua (calendario gregoriano) para señalar Semana Santa.
+    const a=y%19,b=Math.floor(y/100),c=y%100,d0=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d0-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,mm=Math.floor((a+11*h+22*l)/451);
+    const mesP=Math.floor((h+l-7*mm+114)/31)-1, diaP=((h+l-7*mm+114)%31)+1;
+    const pascua=new Date(y,mesP,diaP); const viernes=new Date(pascua); viernes.setDate(pascua.getDate()-2); const lunes=new Date(pascua); lunes.setDate(pascua.getDate()+1);
+    const claveFecha = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+    if (clave === claveFecha(viernes)) return 'Viernes Santo';
+    if (clave === claveFecha(lunes)) return 'Lunes de Pascua';
+    if (m === 2 && d === 19) return 'San José';
+    return '';
+  };
   const marcarDiaLaboral = (tipo) => {
     if (!fechaCalendarioSeleccionada) return;
     setConfig(prev => {
@@ -441,7 +465,7 @@ function App() {
         #print-report th:last-child, #print-report td:last-child { text-align: right; }
       }
     `}</style>
-    <div id="app-shell" className={`pc-app pc-theme-${temaPortacontrol} pc-cards-${estiloTarjetas}`} style={{ padding: '15px', color: 'var(--pc-text)', minHeight: '100vh', fontFamily: 'sans-serif', maxWidth: '760px', margin: '0 auto', '--pc-accent': colorAcentoPortacontrol }}>
+    <div id="app-shell" className={`pc-app pc-theme-${temaPortacontrol} ${bordeIluminadoActivo ? 'pc-glow-border' : ''} ${tarjetaIluminadaActiva ? 'pc-glow-card' : ''}`} style={{ padding: '15px', color: 'var(--pc-text)', minHeight: '100vh', fontFamily: 'sans-serif', maxWidth: '760px', margin: '0 auto', '--pc-accent': colorAcentoPortacontrol, '--pc-glow-color': colorLuzTarjetas, '--pc-glow-strength': intensidadLuzTarjetas, '--pc-glow-alpha': ['7%','12%','18%','25%'][intensidadLuzTarjetas-1] || '12%', '--pc-glow-blur': ['5px','10px','16px','23px'][intensidadLuzTarjetas-1] || '10px', '--pc-glow-fill': ['3%','6%','10%','14%'][intensidadLuzTarjetas-1] || '6%' }}>
       
       {/* Cabecera con el logo */}
       <div className="pc-panel pc-header" style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px', padding: '14px 18px', borderRadius: '16px' }}>
@@ -453,11 +477,13 @@ function App() {
       </div>
 
       {/* Menú de pestañas */}
-      <div className="pc-nav" style={{ display: 'flex', gap: '6px', marginBottom: '18px' }}>
-        {['diario', 'mensual', 'anual', 'calendario', 'ajustes'].map(v => (
-          <button key={v} onClick={() => setVistaActual(v)} style={{ flex: 1, padding: '12px 3px', borderRadius: '11px', border: vistaActual === v ? '1px solid var(--pc-accent)' : '1px solid var(--pc-line)', background: vistaActual === v ? 'var(--pc-accent-soft)' : 'var(--pc-card)', color: vistaActual === v ? 'var(--pc-accent)' : 'var(--pc-text)', fontWeight: '800', textTransform: 'uppercase', fontSize: '10px', cursor: 'pointer' }}>{v}</button>
+      <nav className="pc-nav" aria-label="Navegación principal">
+        {[['diario','📖','Diario'],['mensual','📊','Mensual'],['anual','🗓️','Anual'],['calendario','📅','Calendario'],['ajustes','⚙️','Ajustes']].map(([v, icono, nombre]) => (
+          <button key={v} onClick={() => setVistaActual(v)} className={vistaActual === v ? 'pc-nav-item pc-nav-active' : 'pc-nav-item'} aria-current={vistaActual === v ? 'page' : undefined}>
+            <span className="pc-nav-icon" aria-hidden="true">{icono}</span><span>{nombre}</span>
+          </button>
         ))}
-      </div>
+      </nav>
 
       {/* VISTA DIARIO */}
       {vistaActual === 'diario' && (
@@ -576,11 +602,15 @@ function App() {
               const diaReal = i + 1;
               const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(diaReal).padStart(2, '0')}`;
               const marca = calendarioLaboral[dateKey]?.tipo;
-              const esHoy = new Date().toDateString() === new Date(year, month, diaReal).toDateString();
-              return <button key={diaReal} className={`pc-day ${marca ? `pc-day-${marca}` : ''} ${esHoy ? 'pc-day-today' : ''} ${fechaCalendarioSeleccionada === dateKey ? 'pc-day-selected' : ''}`} onClick={() => setFechaCalendarioSeleccionada(dateKey)}><b>{diaReal}</b>{marca && <small>{marca === 'vacaciones' ? 'Vacaciones' : marca === 'libre' ? 'Libre' : 'Festivo'}</small>}</button>;
+              const fechaCelda = new Date(year, month, diaReal);
+              const esHoy = new Date().toDateString() === fechaCelda.toDateString();
+              const esDomingo = fechaCelda.getDay() === 0;
+              const festivo = !marca ? festivoAutomatico(year, month, diaReal) : '';
+              const etiqueta = marca === 'vacaciones' ? 'Vacaciones' : marca === 'libre' ? 'Libre' : marca === 'festivo' ? 'Festivo' : festivo;
+              return <button key={diaReal} className={`pc-day ${marca ? `pc-day-${marca}` : ''} ${esDomingo ? 'pc-day-sunday' : ''} ${festivo ? 'pc-day-holiday' : ''} ${esHoy ? 'pc-day-today' : ''} ${fechaCalendarioSeleccionada === dateKey ? 'pc-day-selected' : ''}`} onClick={() => setFechaCalendarioSeleccionada(dateKey)} title={etiqueta || (esDomingo ? 'Domingo' : '')}><b>{diaReal}</b>{etiqueta && <small>{etiqueta}</small>}</button>;
             })}
           </div>
-          <div className="pc-calendar-legend"><span><i className="vacaciones"/>Vacaciones</span><span><i className="libre"/>Día libre</span><span><i className="festivo"/>Festivo</span></div>
+          <div className="pc-calendar-legend"><span><i className="hoy"/>Hoy</span><span><i className="domingo"/>Domingos</span><span><i className="automatico"/>Festivos generales</span><span><i className="vacaciones"/>Vacaciones</span><span><i className="libre"/>Día libre</span><span><i className="festivo"/>Festivo personalizado</span></div>
           <div className="pc-day-editor">
             <div><strong>{fechaCalendarioSeleccionada ? new Date(`${fechaCalendarioSeleccionada}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Selecciona un día'}</strong><small>{fechaCalendarioSeleccionada && calendarioLaboral[fechaCalendarioSeleccionada] ? `Marcado como ${calendarioLaboral[fechaCalendarioSeleccionada].tipo}` : 'Elige qué tipo de día quieres registrar.'}</small></div>
             <div className="pc-day-actions"><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('vacaciones')}>🌴 Vacaciones</button><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('libre')}>☀️ Día libre</button><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('festivo')}>🎉 Festivo</button><button className="pc-clear-day" disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('ninguno')}>Quitar marca</button></div>
@@ -601,12 +631,16 @@ function App() {
               {[['verde', 'Verde actual', '💚'], ['claro', 'Claro', '☀️'], ['oscuro', 'Oscuro', '🌙'], ['azul-claro', 'Azul claro', '🩵'], ['azul-oscuro', 'Azul oscuro', '💙']].map(([id, label, icon]) => <button key={id} className={temaPortacontrol === id ? 'selected' : ''} onClick={() => setConfig(prev => ({ ...prev, temaPortacontrol: id, colorAcentoPortacontrol: id.includes('azul') ? '#3289ed' : id === 'claro' ? '#3478c8' : id === 'oscuro' ? '#8bb8ff' : '#4CAF50' }))}>{icon} {label}</button>)}
             </div>
             <label style={{ display: 'block', margin: '14px 0 7px', color: '#ddd', fontSize: '13px' }}>Acabado de tarjetas</label>
-            <div className="pc-theme-picker pc-card-picker">
-              <button className={estiloTarjetas === 'normal' ? 'selected' : ''} onClick={() => setConfig(prev => ({ ...prev, estiloTarjetas: 'normal' }))}>▢ Original</button>
-              <button className={estiloTarjetas === 'borde' ? 'selected' : ''} onClick={() => setConfig(prev => ({ ...prev, estiloTarjetas: 'borde' }))}>✧ Borde iluminado</button>
-              <button className={estiloTarjetas === 'luminosa' ? 'selected' : ''} onClick={() => setConfig(prev => ({ ...prev, estiloTarjetas: 'luminosa' }))}>✦ Tarjeta iluminada</button>
+            <div className="pc-glow-options">
+              <label className="pc-toggle-option"><input type="checkbox" checked={bordeIluminadoActivo} onChange={e => setConfig(prev => ({ ...prev, bordeIluminadoActivo: e.target.checked, estiloTarjetas: 'normal' }))}/><span><b>✧ Borde iluminado</b><small>Resplandor alrededor de las tarjetas</small></span></label>
+              <label className="pc-toggle-option"><input type="checkbox" checked={tarjetaIluminadaActiva} onChange={e => setConfig(prev => ({ ...prev, tarjetaIluminadaActiva: e.target.checked, estiloTarjetas: 'normal' }))}/><span><b>✦ Tarjeta iluminada</b><small>Color y luz también en el interior</small></span></label>
+              <label className="pc-toggle-option"><input type="checkbox" checked={!bordeIluminadoActivo && !tarjetaIluminadaActiva} onChange={() => setConfig(prev => ({ ...prev, bordeIluminadoActivo: false, tarjetaIluminadaActiva: false, estiloTarjetas: 'normal' }))}/><span><b>▢ Aspecto original</b><small>Sin iluminación adicional</small></span></label>
             </div>
-            <label style={{ display: 'block', margin: '12px 0 7px', color: '#ddd', fontSize: '13px' }}>Color de acento personalizado</label>
+            <label className="pc-setting-label">Color de la iluminación</label>
+            <input type="color" value={colorLuzTarjetas} onChange={e => setConfig(prev => ({ ...prev, colorLuzTarjetas: e.target.value }))} className="pc-color-input" />
+            <label className="pc-setting-label">Intensidad de la iluminación: {['Suave','Media','Alta','Muy alta'][intensidadLuzTarjetas-1] || 'Media'}</label>
+            <input className="pc-intensity" type="range" min="1" max="4" step="1" value={intensidadLuzTarjetas} onChange={e => setConfig(prev => ({ ...prev, intensidadLuzTarjetas: Number(e.target.value) }))}/>
+            <label className="pc-setting-label">Color de acento personalizado</label>
             <input type="color" value={colorAcentoPortacontrol} onChange={e => setConfig(prev => ({ ...prev, colorAcentoPortacontrol: e.target.value, temaPortacontrol: 'personalizado' }))} style={{ width: '100%', height: '42px', padding: '4px', border: '1px solid #444', borderRadius: '8px', background: '#111' }} />
           </div>
 
