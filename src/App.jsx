@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from './supabase';
+import './App.css';
 
 function App() {
   const [vistaActual, setVistaActual] = useState('diario');
@@ -39,6 +40,7 @@ function App() {
   const [nubePendiente, setNubePendiente] = useState(false);
   const [mostrarAcceso, setMostrarAcceso] = useState(false);
   const [modoImpresion, setModoImpresion] = useState(null);
+  const [fechaCalendarioSeleccionada, setFechaCalendarioSeleccionada] = useState(null);
 
   // Referencias para sincronización automática y Realtime.
   const syncReadyRef = useRef(false);
@@ -398,7 +400,19 @@ function App() {
   }, []);
 
   const temaPortacontrol = config.temaPortacontrol || 'verde';
-  const colorAcentoPortacontrol = config.colorAcentoPortacontrol || (temaPortacontrol === 'azul' ? '#2585e8' : '#4CAF50');
+  const colorAcentoPortacontrol = config.colorAcentoPortacontrol || (temaPortacontrol.includes('azul') ? '#2585e8' : '#4CAF50');
+  const estiloTarjetas = config.estiloTarjetas || 'normal';
+  const calendarioLaboral = config.calendarioLaboral || {};
+  const mesesAnio = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const marcarDiaLaboral = (tipo) => {
+    if (!fechaCalendarioSeleccionada) return;
+    setConfig(prev => {
+      const calendario = { ...(prev.calendarioLaboral || {}) };
+      if (tipo === 'ninguno') delete calendario[fechaCalendarioSeleccionada];
+      else calendario[fechaCalendarioSeleccionada] = { tipo };
+      return { ...prev, calendarioLaboral: calendario };
+    });
+  };
 
   const inputStyle = { width: '100%', padding: '12px', borderRadius: '8px', fontSize: '16px', border: '1px solid #333', backgroundColor: '#000', color: '#fff', boxSizing: 'border-box', marginBottom: '10px' };
 
@@ -427,10 +441,10 @@ function App() {
         #print-report th:last-child, #print-report td:last-child { text-align: right; }
       }
     `}</style>
-    <div id="app-shell" className={`pc-app pc-theme-${temaPortacontrol}`} style={{ padding: '15px', backgroundColor: '#121212', color: 'white', minHeight: '100vh', fontFamily: 'sans-serif', maxWidth: '480px', margin: '0 auto', '--pc-accent': colorAcentoPortacontrol }}>
+    <div id="app-shell" className={`pc-app pc-theme-${temaPortacontrol} pc-cards-${estiloTarjetas}`} style={{ padding: '15px', color: 'var(--pc-text)', minHeight: '100vh', fontFamily: 'sans-serif', maxWidth: '760px', margin: '0 auto', '--pc-accent': colorAcentoPortacontrol }}>
       
       {/* Cabecera con el logo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px', background: '#1a1a1a', padding: '14px 18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+      <div className="pc-panel pc-header" style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '15px', padding: '14px 18px', borderRadius: '16px' }}>
         <img src="/logo.png" alt="Logo" style={{ width: '48px', height: '48px', borderRadius: '10px', objectFit: 'cover' }} />
         <div>
           <h1 style={{ fontSize: '17px', margin: 0, color: 'var(--pc-accent)', fontWeight: 'bold' }}>Portacontrol</h1>
@@ -439,16 +453,16 @@ function App() {
       </div>
 
       {/* Menú de pestañas */}
-      <div style={{ display: 'flex', gap: '4px', marginBottom: '18px' }}>
+      <div className="pc-nav" style={{ display: 'flex', gap: '6px', marginBottom: '18px' }}>
         {['diario', 'mensual', 'anual', 'calendario', 'ajustes'].map(v => (
-          <button key={v} onClick={() => setVistaActual(v)} style={{ flex: 1, padding: '11px 2px', borderRadius: '8px', border: 'none', background: vistaActual === v ? 'var(--pc-accent)' : '#1e1e1e', color: vistaActual === v ? '#000' : 'white', fontWeight: 'bold', textTransform: 'uppercase', fontSize: '10px', cursor: 'pointer' }}>{v}</button>
+          <button key={v} onClick={() => setVistaActual(v)} style={{ flex: 1, padding: '12px 3px', borderRadius: '11px', border: vistaActual === v ? '1px solid var(--pc-accent)' : '1px solid var(--pc-line)', background: vistaActual === v ? 'var(--pc-accent-soft)' : 'var(--pc-card)', color: vistaActual === v ? 'var(--pc-accent)' : 'var(--pc-text)', fontWeight: '800', textTransform: 'uppercase', fontSize: '10px', cursor: 'pointer' }}>{v}</button>
         ))}
       </div>
 
       {/* VISTA DIARIO */}
       {vistaActual === 'diario' && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', background: '#1a1a1a', padding: '14px 20px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+          <div className="pc-surface" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', padding: '14px 20px', borderRadius: '12px' }}>
             <button onClick={() => setFecha(new Date(year, month, fecha.getDate()-1))} style={{fontSize: '22px', background:'none', border:'none', color:'white', cursor: 'pointer', padding: '0 5px'}}>&lt;</button>
             <span style={{ fontWeight: 'bold', fontSize: '15px', color: '#fff', textTransform: 'capitalize' }}>
               {fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })}
@@ -457,12 +471,12 @@ function App() {
           </div>
           <button onClick={() => imprimirInforme('diario')} style={{ width: '100%', padding: '12px', marginBottom: '14px', border: '1px solid var(--pc-accent)', borderRadius: '10px', background: 'var(--pc-accent-soft)', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>🖨️ Imprimir resumen del día</button>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#1a1a1a', padding: '12px 16px', borderRadius: '10px', marginBottom: '15px', border: '1px solid #2a2a2a', fontSize: '14px' }}>
+          <div className="pc-surface" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '10px', marginBottom: '15px', fontSize: '14px' }}>
             <span>Aplicar IVA ({config.porcentajeIva}%):</span>
             <input type="checkbox" checked={llevaIva} onChange={(e) => setLlevaIva(e.target.checked)} style={{ width: '22px', height: '22px', accentColor: 'var(--pc-accent)', cursor: 'pointer' }} />
           </div>
 
-          <div style={{ background: '#1a1a1a', padding: '16px', borderRadius: '12px', marginBottom: '15px', border: '1px solid var(--pc-accent)' }}>
+          <div className="pc-surface pc-entry-card" style={{ padding: '16px', borderRadius: '12px', marginBottom: '15px' }}>
             <h3 style={{ margin: '0 0 12px 0', color: 'var(--pc-accent)', fontSize: '16px' }}>Ingresos del Día</h3>
             <input type="text" placeholder="Concepto (ej: Portes Madrid)" value={conceptoIngreso} onChange={(e) => setConceptoIngreso(e.target.value)} style={inputStyle} />
             <input type="number" inputMode="decimal" placeholder="Importe (€)" value={ingresoInput} onChange={(e) => setIngresoInput(e.target.value)} style={inputStyle} />
@@ -476,7 +490,7 @@ function App() {
             ))}
           </div>
 
-          <div style={{ background: '#1a1a1a', padding: '16px', borderRadius: '12px', border: '1px solid #c62828' }}>
+          <div className="pc-surface pc-entry-card" style={{ padding: '16px', borderRadius: '12px' }}>
             <h3 style={{ margin: '0 0 12px 0', color: '#ff4d4d', fontSize: '16px' }}>Gastos Variables (Gasoil, Peajes...)</h3>
             <input type="text" placeholder="Concepto (ej: Gasoil Repsol)" value={conceptoGasto} onChange={(e) => setConceptoGasto(e.target.value)} style={inputStyle} />
             <input type="number" inputMode="decimal" placeholder="Importe (€)" value={gastoInput} onChange={(e) => setGastoInput(e.target.value)} style={inputStyle} />
@@ -490,7 +504,7 @@ function App() {
             ))}
           </div>
 
-          <div style={{ marginTop: '15px', padding: '16px', borderRadius: '12px', background: '#1a1a1a', border: '1px solid #3a3a3a' }}>
+          <div className="pc-surface pc-entry-card" style={{ marginTop: '15px', padding: '16px', borderRadius: '12px' }}>
             <h3 style={{ margin: '0 0 12px', color: '#fff', fontSize: '16px' }}>Totales del día</h3>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Ingresos</span><strong style={{ color: 'var(--pc-accent)' }}>{totalIngresosDia.toFixed(2)} €</strong></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}><span>Gastos</span><strong style={{ color: '#ff6b6b' }}>{totalGastosDia.toFixed(2)} €</strong></div>
@@ -502,7 +516,7 @@ function App() {
 
       {/* VISTA RESUMEN MENSUAL */}
       {vistaActual === 'mensual' && (
-        <div style={{ background: '#1a1a1a', padding: '22px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div className="pc-panel pc-section" style={{ padding: '22px', borderRadius: '12px' }}>
           <h2 style={{ textAlign: 'center', marginBottom: '20px', textTransform: 'capitalize', fontSize: '19px', color: '#fff' }}>Resumen de {fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</h2>
           <button onClick={() => imprimirInforme('mensual')} style={{ width: '100%', padding: '12px', marginBottom: '18px', border: '1px solid var(--pc-accent)', borderRadius: '10px', background: 'var(--pc-accent-soft)', color: '#fff', fontWeight: 'bold', cursor: 'pointer' }}>🖨️ Imprimir resumen mensual</button>
           
@@ -528,76 +542,69 @@ function App() {
 
       {/* VISTA RESUMEN ANUAL */}
       {vistaActual === 'anual' && (
-        <div style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
-          <h2 style={{ textAlign: 'center', marginBottom: '18px', fontSize: '19px', color: '#fff' }}>Resumen Anual ({year})</h2>
-          {['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'].map((nombreMes, index) => {
-            const t = calcularTotalesMes(index, year);
-            return (
-              <div key={nombreMes} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 6px', borderBottom: '1px solid #2a2a2a', fontSize: '14px' }}>
-                <span style={{ width: '90px', fontWeight: 'bold', color: '#ddd' }}>{nombreMes}:</span>
-                <span style={{ color: 'var(--pc-accent)' }}>Ing: {t.tIngresos.toFixed(0)}€</span>
-                <span style={{ color: '#ff4d4d' }}>Gas: {t.tGastosTotales.toFixed(0)}€</span>
-                <span style={{ fontWeight: 'bold', color: t.beneficioNeto >= 0 ? 'var(--pc-accent)' : '#ff4d4d', minWidth: '65px', textAlign: 'right' }}>{t.beneficioNeto.toFixed(0)}€</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* VISTA CALENDARIO */}
-      {vistaActual === 'calendario' && (
-        <div style={{ background: '#1a1a1a', padding: '18px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-            <button onClick={() => setFecha(new Date(year, month - 1, 1))} style={{ fontSize: '14px', background: '#222', border: '1px solid #333', color: '#fff', borderRadius: '8px', padding: '9px 14px', cursor: 'pointer', fontWeight: 'bold' }}>&lt; Mes</button>
-            <h2 style={{ margin: 0, textTransform: 'capitalize', fontSize: '17px', color: '#ffffff', fontWeight: 'bold', letterSpacing: '0.5px' }}>{fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</h2>
-            <button onClick={() => setFecha(new Date(year, month + 1, 1))} style={{ fontSize: '14px', background: '#222', border: '1px solid #333', color: '#fff', borderRadius: '8px', padding: '9px 14px', cursor: 'pointer', fontWeight: 'bold' }}>Mes &gt;</button>
+        <section className="pc-panel pc-section">
+          <div className="pc-section-head">
+            <div><span className="pc-eyebrow">BALANCE Y EVOLUCIÓN</span><h2>Resumen anual · {year}</h2><p>Toca un mes para consultar todos sus datos.</p></div>
+            <div className="pc-year-controls"><button onClick={() => setFecha(new Date(year - 1, month, 1))}>‹</button><button onClick={() => setFecha(new Date(year + 1, month, 1))}>›</button></div>
           </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
-            {['Lu','Ma','Mi','Ju','Vi','Sa','Do'].map(d => <div key={d} style={{ textAlign: 'center', color: 'var(--pc-accent)', fontSize: '13px', fontWeight: 'bold', paddingBottom: '8px' }}>{d}</div>)}
-            {[...Array((new Date(year, month, 1).getDay() + 6) % 7)].map((_, i) => <div key={`empty-${i}`}></div>)}
-            {[...Array(new Date(year, month + 1, 0).getDate())].map((_, i) => {
-              const diaReal = i + 1;
-              const esHoy = new Date().toDateString() === new Date(year, month, diaReal).toDateString();
-
-              return (
-                <button 
-                  key={diaReal} 
-                  onClick={() => { setFecha(new Date(year, month, diaReal)); setVistaActual('diario'); }} 
-                  style={{ 
-                    padding: '24px 2px', 
-                    backgroundColor: esHoy ?  'color-mix(in srgb, var(--pc-accent) 24%, #121212)'  : '#141c16', 
-                    border: esHoy ? '2px solid var(--pc-accent)' : '1px solid #1e3d25', 
-                    borderRadius: '10px', 
-                    color: 'white', 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    alignItems: 'center', 
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    minHeight: '75px',
-                    boxShadow: esHoy ? '0 0 12px rgba(76, 175, 80, 0.6)' : 'none'
-                  }}>
-                  <span style={{ fontWeight: '900', fontSize: esHoy ? '20px' : '17px', color: esHoy ? 'var(--pc-accent)' : '#ffffff' }}>{diaReal}</span>
-                </button>
-              );
+          <div className="pc-year-grid">
+            {mesesAnio.map((nombreMes, index) => {
+              const t = calcularTotalesMes(index, year);
+              return <button className="pc-month-card" key={nombreMes} onClick={() => { setFecha(new Date(year, index, 1)); setVistaActual('mensual'); }}>
+                <span className="pc-month-name">{nombreMes}</span>
+                <strong className={t.beneficioNeto >= 0 ? 'pc-positive' : 'pc-negative'}>{t.beneficioNeto.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</strong>
+                <span className="pc-month-caption">Balance neto</span>
+                <div className="pc-month-mini"><span>Ingresos <b>{t.tIngresos.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</b></span><span>Gastos <b>{t.tGastosTotales.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</b></span></div>
+                <span className="pc-month-open">Ver mes completo →</span>
+              </button>;
             })}
           </div>
-        </div>
+        </section>
+      )}
+
+      {/* VISTA CALENDARIO LABORAL */}
+      {vistaActual === 'calendario' && (
+        <section className="pc-panel pc-section">
+          <div className="pc-section-head">
+            <div><span className="pc-eyebrow">PLANIFICACIÓN PERSONAL</span><h2>Calendario laboral</h2><p>Marca vacaciones, días libres y festivos. Los cambios se guardan y sincronizan.</p></div>
+          </div>
+          <div className="pc-calendar-toolbar"><button onClick={() => setFecha(new Date(year, month - 1, 1))}>‹ Mes anterior</button><strong>{fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</strong><button onClick={() => setFecha(new Date(year, month + 1, 1))}>Mes siguiente ›</button></div>
+          <div className="pc-calendar-grid">
+            {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => <div className="pc-weekday" key={d}>{d}</div>)}
+            {[...Array((new Date(year, month, 1).getDay() + 6) % 7)].map((_, i) => <div key={`empty-${i}`} />)}
+            {[...Array(new Date(year, month + 1, 0).getDate())].map((_, i) => {
+              const diaReal = i + 1;
+              const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(diaReal).padStart(2, '0')}`;
+              const marca = calendarioLaboral[dateKey]?.tipo;
+              const esHoy = new Date().toDateString() === new Date(year, month, diaReal).toDateString();
+              return <button key={diaReal} className={`pc-day ${marca ? `pc-day-${marca}` : ''} ${esHoy ? 'pc-day-today' : ''} ${fechaCalendarioSeleccionada === dateKey ? 'pc-day-selected' : ''}`} onClick={() => setFechaCalendarioSeleccionada(dateKey)}><b>{diaReal}</b>{marca && <small>{marca === 'vacaciones' ? 'Vacaciones' : marca === 'libre' ? 'Libre' : 'Festivo'}</small>}</button>;
+            })}
+          </div>
+          <div className="pc-calendar-legend"><span><i className="vacaciones"/>Vacaciones</span><span><i className="libre"/>Día libre</span><span><i className="festivo"/>Festivo</span></div>
+          <div className="pc-day-editor">
+            <div><strong>{fechaCalendarioSeleccionada ? new Date(`${fechaCalendarioSeleccionada}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Selecciona un día'}</strong><small>{fechaCalendarioSeleccionada && calendarioLaboral[fechaCalendarioSeleccionada] ? `Marcado como ${calendarioLaboral[fechaCalendarioSeleccionada].tipo}` : 'Elige qué tipo de día quieres registrar.'}</small></div>
+            <div className="pc-day-actions"><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('vacaciones')}>🌴 Vacaciones</button><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('libre')}>☀️ Día libre</button><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('festivo')}>🎉 Festivo</button><button className="pc-clear-day" disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('ninguno')}>Quitar marca</button></div>
+          </div>
+        </section>
       )}
 
       {/* VISTA AJUSTES (INCLUYE CONFIGURACIÓN Y COPIAS DE SEGURIDAD) */}
       {vistaActual === 'ajustes' && (
-        <div style={{ background: '#1a1a1a', padding: '20px', borderRadius: '12px', border: '1px solid #2a2a2a' }}>
+        <div className="pc-panel pc-section" style={{ padding: '20px', borderRadius: '12px' }}>
           <h2 style={{ textAlign: 'center', marginBottom: '8px', fontSize: '19px', color: '#fff' }}>Configuración General</h2>
           <p style={{ fontSize: '13px', color: '#aaa', marginBottom: '20px', textAlign: 'center' }}>Gastos fijos mensuales y porcentaje de IVA aplicable.</p>
           
-          <div style={{ background: '#111', border: '1px solid #333', borderRadius: '12px', padding: '14px', marginBottom: '18px' }}>
+          <div className="pc-surface" style={{ borderRadius: '12px', padding: '14px', marginBottom: '18px' }}>
             <h3 style={{ margin: '0 0 10px', color: 'var(--pc-accent)', fontSize: '15px' }}>Personaliza Portacontrol</h3>
             <label style={{ display: 'block', marginBottom: '7px', color: '#ddd', fontSize: '13px' }}>Tema visual</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button onClick={() => setConfig(prev => ({ ...prev, temaPortacontrol: 'verde', colorAcentoPortacontrol: '#4CAF50' }))} style={{ padding: '11px', borderRadius: '9px', border: temaPortacontrol === 'verde' ? '2px solid #4CAF50' : '1px solid #444', background: '#17321e', color: '#fff', fontWeight: 'bold' }}>💚 Pro Verde</button>
-              <button onClick={() => setConfig(prev => ({ ...prev, temaPortacontrol: 'azul', colorAcentoPortacontrol: '#2585e8' }))} style={{ padding: '11px', borderRadius: '9px', border: temaPortacontrol === 'azul' ? '2px solid #2585e8' : '1px solid #444', background: '#142b45', color: '#fff', fontWeight: 'bold' }}>💙 Pro Azul</button>
+            <div className="pc-theme-picker">
+              {[['verde', 'Verde actual', '💚'], ['claro', 'Claro', '☀️'], ['oscuro', 'Oscuro', '🌙'], ['azul-claro', 'Azul claro', '🩵'], ['azul-oscuro', 'Azul oscuro', '💙']].map(([id, label, icon]) => <button key={id} className={temaPortacontrol === id ? 'selected' : ''} onClick={() => setConfig(prev => ({ ...prev, temaPortacontrol: id, colorAcentoPortacontrol: id.includes('azul') ? '#3289ed' : id === 'claro' ? '#3478c8' : id === 'oscuro' ? '#8bb8ff' : '#4CAF50' }))}>{icon} {label}</button>)}
+            </div>
+            <label style={{ display: 'block', margin: '14px 0 7px', color: '#ddd', fontSize: '13px' }}>Acabado de tarjetas</label>
+            <div className="pc-theme-picker pc-card-picker">
+              <button className={estiloTarjetas === 'normal' ? 'selected' : ''} onClick={() => setConfig(prev => ({ ...prev, estiloTarjetas: 'normal' }))}>▢ Original</button>
+              <button className={estiloTarjetas === 'borde' ? 'selected' : ''} onClick={() => setConfig(prev => ({ ...prev, estiloTarjetas: 'borde' }))}>✧ Borde iluminado</button>
+              <button className={estiloTarjetas === 'luminosa' ? 'selected' : ''} onClick={() => setConfig(prev => ({ ...prev, estiloTarjetas: 'luminosa' }))}>✦ Tarjeta iluminada</button>
             </div>
             <label style={{ display: 'block', margin: '12px 0 7px', color: '#ddd', fontSize: '13px' }}>Color de acento personalizado</label>
             <input type="color" value={colorAcentoPortacontrol} onChange={e => setConfig(prev => ({ ...prev, colorAcentoPortacontrol: e.target.value, temaPortacontrol: 'personalizado' }))} style={{ width: '100%', height: '42px', padding: '4px', border: '1px solid #444', borderRadius: '8px', background: '#111' }} />
@@ -618,7 +625,7 @@ function App() {
               <button onClick={() => eliminarGastoFijo(item.id)} title="Eliminar gasto fijo" style={{ height: '43px', border: 0, borderRadius: '8px', background: '#8f2929', color: '#fff', fontWeight: 'bold' }}>×</button>
             </div>
           ))}
-          <div style={{ background: '#111', border: '1px solid #333', borderRadius: '10px', padding: '12px', marginTop: '12px' }}>
+          <div className="pc-surface" style={{ borderRadius: '10px', padding: '12px', marginTop: '12px' }}>
             <strong style={{ display: 'block', marginBottom: '10px', color: '#ddd' }}>Añadir otro gasto fijo</strong>
             <input value={nuevoFijoNombre} onChange={e => setNuevoFijoNombre(e.target.value)} placeholder="Concepto (por ejemplo, teléfono)" style={inputStyle} />
             <input type="number" inputMode="decimal" value={nuevoFijoImporte} onChange={e => setNuevoFijoImporte(e.target.value)} placeholder="Importe mensual (€)" style={inputStyle} />
@@ -631,7 +638,7 @@ function App() {
           <hr style={{ borderColor: '#333', margin: '20px 0' }}/>
           <h3 style={{ textAlign: 'center', fontSize: '16px', marginBottom: '12px', color: 'var(--pc-accent)' }}>☁️ Cuenta y nube</h3>
           {!sesion ? (
-            <div style={{ background: '#111', border: '1px solid #333', borderRadius: '10px', padding: '13px' }}>
+            <div className="pc-surface" style={{ borderRadius: '10px', padding: '13px' }}>
               <p style={{ color: '#aaa', fontSize: '12px', textAlign: 'center' }}>Entra con tu correo electrónico y contraseña.</p>
               <input type="email" value={usuarioInput} onChange={e => setUsuarioInput(e.target.value)} autoComplete="email" autoCapitalize="none" placeholder="Correo electrónico" style={inputStyle} />
               <input value={passwordInput} onChange={e => setPasswordInput(e.target.value)} type="password" autoComplete="current-password" placeholder="Contraseña (mínimo 8 caracteres)" style={inputStyle} />
@@ -641,7 +648,7 @@ function App() {
               </div>
             </div>
           ) : (
-            <div style={{ background: '#111', border: '1px solid var(--pc-accent)', borderRadius: '10px', padding: '13px' }}>
+            <div className="pc-surface" style={{ borderRadius: '10px', padding: '13px' }}>
               <p style={{ color: '#b7e5bf', fontSize: '13px' }}>Sesión iniciada. Los datos locales no se han enviado ni sustituido.</p>
               <button disabled={nubePendiente} onClick={() => sincronizarNube('descargar')} style={{ width: '100%', padding: '12px', marginBottom: '8px', border: '1px solid var(--pc-accent)', borderRadius: '8px', background: '#222', color: '#fff', fontWeight: 'bold' }}>Cargar datos de la nube en este dispositivo</button>
               <button disabled={nubePendiente} onClick={() => sincronizarNube('subir')} style={{ width: '100%', padding: '12px', marginBottom: '8px', border: 0, borderRadius: '8px', background: 'var(--pc-accent)', color: '#07130b', fontWeight: 'bold' }}>Guardar los datos de este dispositivo en la nube</button>
