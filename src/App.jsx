@@ -41,6 +41,7 @@ function App() {
   const [mostrarAcceso, setMostrarAcceso] = useState(false);
   const [modoImpresion, setModoImpresion] = useState(null);
   const [fechaCalendarioSeleccionada, setFechaCalendarioSeleccionada] = useState(null);
+  const [mostrarGestionCalendario, setMostrarGestionCalendario] = useState(false);
 
   // Referencias para sincronización automática y Realtime.
   const syncReadyRef = useRef(false);
@@ -438,6 +439,18 @@ function App() {
     });
   };
 
+  const totalesAnio = mesesAnio.reduce((acumulado, _nombre, indice) => {
+    const t = calcularTotalesMes(indice, year);
+    return { ingresos: acumulado.ingresos + t.tIngresos, gastos: acumulado.gastos + t.tGastosTotales, neto: acumulado.neto + t.beneficioNeto };
+  }, { ingresos: 0, gastos: 0, neto: 0 });
+
+  const irAlDiaSeleccionado = () => {
+    if (!fechaCalendarioSeleccionada) return;
+    const [anio, mesSeleccionado, diaSeleccionado] = fechaCalendarioSeleccionada.split('-').map(Number);
+    setFecha(new Date(anio, mesSeleccionado - 1, diaSeleccionado));
+    setVistaActual('diario');
+  };
+
   const inputStyle = { width: '100%', padding: '12px', borderRadius: '8px', fontSize: '16px', border: '1px solid #333', backgroundColor: '#000', color: '#fff', boxSizing: 'border-box', marginBottom: '10px' };
 
   return (
@@ -573,15 +586,27 @@ function App() {
             <div><span className="pc-eyebrow">BALANCE Y EVOLUCIÓN</span><h2>Resumen anual · {year}</h2><p>Toca un mes para consultar todos sus datos.</p></div>
             <div className="pc-year-controls"><button onClick={() => setFecha(new Date(year - 1, month, 1))}>‹</button><button onClick={() => setFecha(new Date(year + 1, month, 1))}>›</button></div>
           </div>
+          <div className="pc-year-overview" aria-label="Totales del año">
+            <div className="pc-year-total pc-year-income"><span>↗ Ingresos del año</span><strong>{totalesAnio.ingresos.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</strong></div>
+            <div className="pc-year-total pc-year-expense"><span>↘ Gastos del año</span><strong>{totalesAnio.gastos.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</strong></div>
+            <div className={`pc-year-total pc-year-net ${totalesAnio.neto < 0 ? 'is-negative' : ''}`}><span>Balance neto anual</span><strong>{totalesAnio.neto.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</strong></div>
+          </div>
+          <div className="pc-year-legend"><span><i className="income-dot"/> Ingresos</span><span><i className="expense-dot"/> Gastos</span><span><i className="net-dot"/> Balance neto</span></div>
           <div className="pc-year-grid">
             {mesesAnio.map((nombreMes, index) => {
               const t = calcularTotalesMes(index, year);
-              return <button className="pc-month-card" key={nombreMes} onClick={() => { setFecha(new Date(year, index, 1)); setVistaActual('mensual'); }}>
-                <span className="pc-month-name">{nombreMes}</span>
-                <strong className={t.beneficioNeto >= 0 ? 'pc-positive' : 'pc-negative'}>{t.beneficioNeto.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</strong>
-                <span className="pc-month-caption">Balance neto</span>
-                <div className="pc-month-mini"><span>Ingresos <b>{t.tIngresos.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</b></span><span>Gastos <b>{t.tGastosTotales.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €</b></span></div>
-                <span className="pc-month-open">Ver mes completo →</span>
+              const maximo = Math.max(t.tIngresos, t.tGastosTotales, 1);
+              const porcentajeIngresos = Math.max(0, Math.min(100, (t.tIngresos / maximo) * 100));
+              const porcentajeGastos = Math.max(0, Math.min(100, (t.tGastosTotales / maximo) * 100));
+              return <button className="pc-month-card" key={nombreMes} onClick={() => { setFecha(new Date(year, index, 1)); setVistaActual('mensual'); }} aria-label={`${nombreMes}: balance neto ${t.beneficioNeto.toFixed(2)} euros. Abrir resumen mensual.`}>
+                <span className="pc-month-card-top"><span className="pc-month-name">{nombreMes}</span><span className="pc-month-arrow" aria-hidden="true">↗</span></span>
+                <span className="pc-month-caption">BALANCE NETO</span>
+                <strong className={`pc-month-net ${t.beneficioNeto >= 0 ? 'pc-positive' : 'pc-negative'}`}>{t.beneficioNeto.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</strong>
+                <div className="pc-month-finance pc-month-income"><span><i>↗</i> Ingresos</span><b>{t.tIngresos.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</b></div>
+                <div className="pc-month-bar"><span style={{ width: `${porcentajeIngresos}%` }}/></div>
+                <div className="pc-month-finance pc-month-expense"><span><i>↘</i> Gastos</span><b>{t.tGastosTotales.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</b></div>
+                <div className="pc-month-bar expense"><span style={{ width: `${porcentajeGastos}%` }}/></div>
+                <span className="pc-month-open">Ver detalle del mes <span aria-hidden="true">→</span></span>
               </button>;
             })}
           </div>
@@ -612,8 +637,9 @@ function App() {
           </div>
           <div className="pc-calendar-legend"><span><i className="hoy"/>Hoy</span><span><i className="domingo"/>Domingos</span><span><i className="automatico"/>Festivos generales</span><span><i className="vacaciones"/>Vacaciones</span><span><i className="libre"/>Día libre</span><span><i className="festivo"/>Festivo personalizado</span></div>
           <div className="pc-day-editor">
-            <div><strong>{fechaCalendarioSeleccionada ? new Date(`${fechaCalendarioSeleccionada}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Selecciona un día'}</strong><small>{fechaCalendarioSeleccionada && calendarioLaboral[fechaCalendarioSeleccionada] ? `Marcado como ${calendarioLaboral[fechaCalendarioSeleccionada].tipo}` : 'Elige qué tipo de día quieres registrar.'}</small></div>
-            <div className="pc-day-actions"><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('vacaciones')}>🌴 Vacaciones</button><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('libre')}>☀️ Día libre</button><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('festivo')}>🎉 Festivo</button><button className="pc-clear-day" disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('ninguno')}>Quitar marca</button></div>
+            <div className="pc-day-editor-heading"><div><strong>{fechaCalendarioSeleccionada ? new Date(`${fechaCalendarioSeleccionada}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Selecciona un día'}</strong><small>{fechaCalendarioSeleccionada && calendarioLaboral[fechaCalendarioSeleccionada] ? `Marcado como ${calendarioLaboral[fechaCalendarioSeleccionada].tipo}` : 'Selecciona una fecha para consultar su jornada o gestionarla.'}</small></div><button className="pc-go-day" disabled={!fechaCalendarioSeleccionada} onClick={irAlDiaSeleccionado}>📖 Ir a este día</button></div>
+            <button className="pc-manage-calendar-toggle" onClick={() => setMostrarGestionCalendario(prev => !prev)} aria-expanded={mostrarGestionCalendario}>{mostrarGestionCalendario ? '✕ Cerrar gestión del calendario' : '⚙️ Gestionar calendario'}</button>
+            {mostrarGestionCalendario && <div className="pc-calendar-management"><p>Marca la fecha seleccionada como vacaciones, día libre o festivo. Puedes quitar la marca cuando quieras.</p><div className="pc-day-actions"><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('vacaciones')}>🌴 Vacaciones</button><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('libre')}>☀️ Día libre</button><button disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('festivo')}>🎉 Festivo</button><button className="pc-clear-day" disabled={!fechaCalendarioSeleccionada} onClick={() => marcarDiaLaboral('ninguno')}>Quitar marca</button></div></div>}
           </div>
         </section>
       )}
